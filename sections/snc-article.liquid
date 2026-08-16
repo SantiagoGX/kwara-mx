@@ -1,0 +1,431 @@
+{%- comment -%}
+  This section is designed to be used on the article template.
+  It will automatically use the `article` object available on that template.
+{%- endcomment -%}
+
+<style>
+  .snc-article--root {
+    max-width: 759px;
+    margin: {{ section.settings.margin_top | default: 60 }}px auto 60px;
+    padding: 0 20px;
+  }
+
+  .snc-article--header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+
+  .snc-article--breadcrumbs {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #666;
+    margin-bottom: 15px;
+  }
+
+  .snc-article--breadcrumbs a {
+    color: inherit;
+    text-decoration: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .snc-article--breadcrumbs a:hover {
+    opacity: 0.7;
+  }
+
+  .snc-article--breadcrumbs span {
+    margin: 0 8px;
+  }
+
+	  .snc-article--title {
+	    font-family: var(--font-typos, 'TyposLab', serif);
+	    font-size: 48px;
+	    color: #2A4432;
+	    margin: 10px 0 15px 0;
+	    line-height: 1.2;
+	  }
+
+  .snc-article--meta {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    color: #666;
+  }
+
+  .snc-article--featured-image {
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 40px;
+    background-color: #f5f5f5;
+  }
+
+  .snc-article--featured-image img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .snc-article--content {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 18px;
+    line-height: 1.7;
+    color: #333;
+  }
+  .snc-article--content p {
+    margin: 0 0 1.5em;
+  }
+  .snc-article--content p:empty,
+  .snc-article--content p:has(br:only-child) {
+    display: none;
+  }
+
+	  .snc-article--content h2,
+	  .snc-article--content h3,
+	  .snc-article--content h4 {
+	    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+	    color: #2A4432;
+	    margin-top: 2em;
+	    margin-bottom: 1em;
+	  }
+  
+  .snc-article--content p {
+    margin-bottom: 1.5em;
+  }
+
+  .snc-article--content a {
+    color: #2A4432;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .snc-article--footer {
+    margin-top: 40px;
+    padding-top: 30px;
+    border-top: 1px solid rgba(42, 68, 50, 0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+  }
+
+  .snc-article--share-buttons {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .snc-article--share-label {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    color: #2A4432;
+  }
+
+  .snc-article--share-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid #e5e5e5;
+    border-radius: 50%;
+    transition: all 0.2s ease;
+  }
+  
+  .snc-article--share-link:hover {
+    background-color: #f5f5f5;
+    transform: scale(1.1);
+  }
+
+  .snc-article--share-link svg {
+    width: 18px;
+    height: 18px;
+    fill: #2A4432;
+  }
+
+  .snc-article--tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .snc-article--tag-link {
+    background: #F1F1F1;
+    border: 1px solid #E5E5E5;
+    padding: 6px 16px;
+    border-radius: 100px;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 13px;
+    font-weight: 600;
+    color: #2A4432;
+    text-decoration: none;
+    transition: all 0.2s ease;
+  }
+
+  .snc-article--tag-link:hover {
+    background-color: #e5e5e5;
+    border-color: #2A4432;
+  }
+
+  /* Comments */
+  .snc-article--comments {
+    margin-top: 60px;
+    border-top: 1px solid rgba(42, 68, 50, 0.1);
+    padding-top: 40px;
+  }
+  
+	  .snc-article--comments h2 {
+	    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+	    font-size: 32px;
+	    color: #2A4432;
+	    text-align: center;
+	    margin-bottom: 30px;
+	  }
+  
+  .snc-article--comment {
+    border-bottom: 1px solid rgba(42, 68, 50, 0.1);
+    padding: 20px 0;
+  }
+  
+  .snc-article--comment p {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 16px;
+    margin: 0 0 10px 0;
+  }
+  
+  .snc-article--comment small {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 13px;
+    color: #666;
+  }
+
+  .snc-contact-form--row {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 15px;
+  }
+
+  .snc-contact-form--row .snc-contact-form--field {
+    flex: 1;
+    margin-bottom: 0;
+  }
+
+  .snc-contact-form--field {
+    margin-bottom: 15px;
+  }
+
+  .snc-contact-form--field input,
+  .snc-contact-form--field textarea {
+    width: 100%;
+    padding: 14px 20px;
+    background-color: #ffffff;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 16px;
+    box-sizing: border-box;
+    transition: border-color 0.2s ease;
+  }
+
+  .snc-contact-form--field input:focus,
+  .snc-contact-form--field textarea:focus {
+    outline: none;
+    border-color: #2A4432;
+  }
+
+  .snc-contact-form--submit {
+    text-align: left;
+    margin-top: 10px;
+  }
+
+  .snc-contact-form--button {
+    background-color: #2A4432;
+    color: #ffffff;
+    border: none;
+    padding: 14px 30px;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: opacity 0.2s ease;
+  }
+
+  .snc-contact-form--button:hover {
+    opacity: 0.85;
+  }
+
+  @media (max-width: 768px) {
+    .snc-article--title {
+      font-size: 32px;
+      margin-top: 10px;
+    }
+    .snc-article--content {
+      font-size: 16px;
+    }
+    .snc-contact-form--row {
+      flex-direction: column;
+    }
+  }
+	</style>
+
+	<div class="snc-article--root">
+	  <article>
+	    <header class="snc-article--header">
+	      <nav class="snc-article--breadcrumbs" aria-label="Breadcrumb">
+	        <a href="{{ routes.root_url }}">Inicio</a>
+	        <span>/</span>
+	        <a href="{{ blog.url }}">{{ blog.title }}</a>
+	        <span>/</span>
+	        <span>{{ article.title | truncate: 30 }}</span>
+	      </nav>
+	
+	      <h1 class="snc-article--title">{{ article.title }}</h1>
+
+      <div class="snc-article--meta">
+        {%- if section.settings.show_author -%}
+          <span>Por {{ article.author }}</span>
+        {%- endif -%}
+        {%- if section.settings.show_date -%}
+          {%- if section.settings.show_author %} &bull; {% endif -%}
+          <span>{{ article.published_at | date: "%d de %B, %Y" }}</span>
+        {%- endif -%}
+      </div>
+    </header>
+
+    {%- if article.image -%}
+      <div class="snc-article--featured-image">
+        <img 
+          src="{{ article.image | image_url: width: 1600 }}" 
+          alt="{{ article.image.alt | escape }}"
+          width="{{ article.image.width }}"
+          height="{{ article.image.height }}"
+          loading="eager"
+        >
+      </div>
+    {%- endif -%}
+
+    <div class="snc-article--content rte">
+      {{ article.content }}
+    </div>
+
+    <footer class="snc-article--footer">
+      {%- if section.settings.show_tags and article.tags.size > 0 -%}
+        <div class="snc-article--tags">
+          {%- for tag in article.tags -%}
+            <a href="{{ blog.url }}/tagged/{{ tag | handle }}" class="snc-article--tag-link">{{ tag }}</a>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+
+	      {%- if section.settings.show_share_buttons -%}
+	        <div class="snc-article--share-buttons">
+	          <span class="snc-article--share-label">Compartir:</span>
+	          <a href="https://www.facebook.com/sharer/sharer.php?u={{ shop.url | append: article.url }}" class="snc-article--share-link" target="_blank" rel="noopener" aria-label="Compartir en Facebook">
+	            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
+	          </a>
+	          <a href="https://twitter.com/intent/tweet?text={{ article.title | url_encode }}&url={{ shop.url | append: article.url }}" class="snc-article--share-link" target="_blank" rel="noopener" aria-label="Compartir en X">
+	            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"></path></svg>
+	          </a>
+	          <a href="https://pinterest.com/pin/create/button/?url={{ shop.url | append: article.url }}&media={{ article.image | image_url: width: 1024 }}&description={{ article.title | url_encode }}" class="snc-article--share-link" target="_blank" rel="noopener" aria-label="Compartir en Pinterest">
+	            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12.017 0C5.383 0 0 5.383 0 12.017c0 5.075 3.123 9.388 7.51 11.15.11.21.03.51-.18.62-.22.1-.48 0-.6-.22-.02-.03-.04-.05-.05-.08-4.72-2.03-7.8-6.88-7.68-12.28.12-5.54 4.6-10.02 10.14-10.14 6.4-.14 11.62 4.96 11.62 11.15 0 4.23-2.23 7.9-5.6 9.62-.1.05-.22.05-.32 0-.2-.1-.28-.38-.18-.58l1.02-4.1c.18-.72-.05-1.5-.6-2.02l-1.6-1.5c-.55-.52-1.3-.7-2.08-.4l-1.5.6c-.8.3-1.65.1-2.3-.5l-1.5-1.4c-.65-.6-1.02-1.45-1.02-2.35 0-1.88 1.52-3.4 3.4-3.4h5.5c1.88 0 3.4 1.52 3.4 3.4 0 .9-.36 1.7-1 2.3l-1.5 1.4c-.65.6-1.5.8-2.3.5l-1.5-.6c-.78-.3-1.22.25-1.22.9v.4c0 .45.35.8.8.8h.5c.45 0 .8-.35.8-.8v-.2c0-.45.35-.8.8-.8s.8.35.8.8v.2c0 1.32 1.08 2.4 2.4 2.4h.5c1.32 0 2.4-1.08 2.4-2.4V8.5c0-3.02-2.48-5.5-5.5-5.5h-5.5C7.48 3 5 5.48 5 8.5c0 1.9.98 3.6 2.5 4.5l1.5 1.4c.65.6 1.5.8 2.3.5l1.5-.6c.78-.3 1.65-.1 2.3.5l1.6 1.5c.55.52.78 1.3.6 2.02l-1.02 4.1c-.1.4.08.8.48 1 .4.2.85.1 1.15-.2.1-.1.18-.22.23-.35.02-.05.03-.1.04-.15 3.2-1.9 5.2-5.3 5.2-9.15C24.017 5.383 18.634 0 12.017 0z"></path></svg>
+	          </a>
+	        </div>
+	      {%- endif -%}
+    </footer>
+  </article>
+
+  {%- if blog.comments_enabled? -%}
+    <div class="snc-article--comments">
+      {%- if article.comments_count > 0 -%}
+        <h2>{{ 'blog.article.comments' | t }} ({{ article.comments_count }})</h2>
+        {%- paginate article.comments by 5 -%}
+          {%- for comment in article.comments -%}
+            <div class="snc-article--comment">
+              <p>{{ comment.content }}</p>
+              <small>{{ comment.author }} &bull; {{ comment.created_at | date: "%d %b, %Y" }}</small>
+            </div>
+          {%- endfor -%}
+          {%- render 'pagination', paginate: paginate -%}
+        {%- endpaginate -%}
+  {%- endif -%}
+
+  {%- form 'new_comment', article -%}
+    <h2>{{ 'blog.article.comment' | t }}</h2>
+    {{ form.errors | default_errors }}
+        <div class="snc-contact-form--row">
+          <div class="snc-contact-form--field">
+            <input type="text" name="comment[author]" placeholder="{{ 'blog.comment.name' | t }}" value="{{ form.author }}" required>
+          </div>
+          <div class="snc-contact-form--field">
+            <input type="email" name="comment[email]" placeholder="{{ 'blog.comment.email' | t }}" value="{{ form.email }}" required>
+          </div>
+        </div>
+        <div class="snc-contact-form--field">
+          <textarea name="comment[body]" rows="5" placeholder="Mensaje" required>{{ form.body }}</textarea>
+        </div>
+        <div class="snc-contact-form--submit">
+      <button type="submit" class="snc-contact-form--button">{{ 'blog.comment.button' | t }}</button>
+    </div>
+  {%- endform -%}
+    </div>
+  {%- endif -%}
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const paragraphs = document.querySelectorAll('.snc-article--content p');
+    paragraphs.forEach((p) => {
+      const cleaned = p.innerHTML.replace(/(&nbsp;|\s|<br\s*\/?>)/gi, '');
+      if (!cleaned.length) p.remove();
+    });
+  });
+</script>
+
+{% schema %}
+{
+  "name": "SNC Article",
+  "tag": "section",
+  "class": "section--snc-article",
+  "settings": [
+    {
+      "type": "range",
+      "id": "margin_top",
+      "min": 0,
+      "max": 200,
+      "step": 5,
+      "unit": "px",
+      "label": "Espaciado superior",
+      "default": 60
+    },
+    {
+      "type": "checkbox",
+      "id": "show_author",
+      "label": "Mostrar autor",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_date",
+      "label": "Mostrar fecha",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_share_buttons",
+      "label": "Mostrar botones de compartir",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_tags",
+      "label": "Mostrar etiquetas",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "name": "SNC Article"
+    }
+  ]
+}
+{% endschema %}

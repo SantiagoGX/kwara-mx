@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="{{ request.locale.iso_code }}" dir="ltr">
+  <head>
+	<!-- Added by AVADA SEO Suite -->
+	{% include 'avada-seo' %}
+	<!-- /Added by AVADA SEO Suite -->
+    <!-- Beyond theme - Version 6.0.0 by Troop Themes - https://troopthemes.com/ -->
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    {%- if page_description -%}
+      <meta name="description" content="{{ page_description | escape }}">
+    {%- endif -%}
+
+    <title>
+      {{ page_title }}
+      {%- if current_tags %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif -%}
+      {%- if current_page != 1 %} &ndash; Page {{ current_page }}{% endif -%}
+      {%- unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
+    </title>
+
+    {%- if canonical_url != blank -%}
+      <link rel="canonical" href="{{ canonical_url }}">
+    {%- endif -%}
+
+    {%- if settings.favicon != blank -%}
+      <link rel="shortcut icon" href="{{ settings.favicon | image_url: width: 32 }}" type="image/png">
+      <link rel="apple-touch-icon" href="{{ settings.favicon | image_url: width: 180 }}">
+    {%- endif -%}
+
+    {%- liquid
+      render 'preload'
+      render 'meta-tags'
+      render 'css-typography'
+      render 'css-variables'
+      render 'custom-styles'
+    -%}
+
+    {{ 'theme.css' | asset_url | stylesheet_tag: preload: true }}
+    {%- if tinyscript -%}{{ content_for_header }}{%- else -%}{% render 'tiny-script-control' %}{%- endif -%}
+    {%- render 'routes' -%}
+
+    <script type="module" src="{{ 'theme.js' | asset_url }}"></script>
+
+    {%- if request.page_type contains 'customers' -%}
+      <script src="{{ 'shopify_common.js' | shopify_asset_url }}" defer></script>
+      <script src="{{ 'customer_area.js' | shopify_asset_url }}" defer></script>
+    {%- endif -%}
+
+    {%- if request.design_mode -%}
+      <script type="module" src="{{ 'editor-events.min.js' | asset_url }}" defer></script>
+    {%- endif -%}
+
+    <script src="{{ 'timesact.js' | asset_url }}" defer="defer"></script>
+
+    {% if template.name == 'product' %}
+      <script src="{{ 'pdp-sticky-scroll.js' | asset_url }}" defer></script>
+    {% endif %}
+    
+  {% include 'pagefly-app-header' %}
+    {{ 'custom-typography.css' | asset_url | stylesheet_tag }}
+    {{ 'custom.css' | asset_url | stylesheet_tag }}
+</head>
+
+  <body
+    class="template--{{ template | split: '.' | first | remove: '_' | replace: '/', '--' }}"
+    data-theme-id="939"
+    data-theme-name="Beyond"
+    data-theme-version="6.0.0"
+    data-theme-preset="{{ settings.preset }}"
+    data-logged-in="{% if customer %}true{% else %}false{% endif %}"
+  >
+    <!--[if IE]>
+      <div style="text-align:center;padding:72px 16px;">
+        {{ 'general.browser_unsupported' | t }}
+      </div>
+      <style>
+        .layout--viewport { display: none; }
+      </style>
+    <![endif]-->
+
+    <a data-item="a11y-button" href="#main_content" id="a11y_skip">
+      {{- 'general.a11y.skip_main' | t -}}
+    </a>
+
+    <div
+      class="layout--viewport"
+      data-drawer-status="closed"
+      data-drop-shadows="{{ settings.drop-shadows-enabled }}"
+      data-cart-empty="{% if cart.item_count > 0 %}false{% else %}true{% endif %}"
+      data-transition-container="viewport"
+      {% if settings['border--enabled'] %}
+        data-show-border
+      {% endif %}
+    >
+      <div class="layout--main-content">
+        {%- comment -%}
+          Orden en la tienda (DOM): Overlay → Header → Plantilla (main) → Footer.
+          Nombres en overlay/header/footer-group.json (A· / B· / Z·) ayudan a que en el editor,
+          si la lista se ordena alfabéticamente, quede: overlay y header antes del nombre de la plantilla,
+          y el footer al final. El bloque de plantilla lo etiqueta Shopify (p. ej. Inicio).
+        {%- endcomment -%}
+        {%- sections 'overlay-group' -%}
+        {%- sections 'header-group' -%}
+
+        <main class="layout--template" id="main_content">
+          {{ content_for_layout }}
+        </main>
+
+        {%- sections 'footer-group' -%}
+      </div>
+
+      {%- liquid
+        render 'drawer'
+        render 'layout--navigation'
+        render 'feedback-bar'
+      -%}
+    </div>
+
+    {%- render 'icons', icon: 'defs' -%}
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        var header = document.querySelector('header');
+        if (!header) return;
+
+        window.addEventListener('scroll', function () {
+          if (window.scrollY > 50) {
+            header.classList.add('header--scrolled');
+          } else {
+            header.classList.remove('header--scrolled');
+          }
+        });
+      });
+    </script>
+    <!-- LOGO ORIGEN: scroll detector -->
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const header = document.querySelector("header.header, header.site-header, header");
+        if (!header) return;
+
+        function toggleScrolledClass() {
+          if (window.scrollY > 30) {
+            header.classList.add("header--scrolled");
+          } else {
+            header.classList.remove("header--scrolled");
+          }
+        }
+
+        toggleScrolledClass(); // Aplica clase al cargar
+        window.addEventListener("scroll", toggleScrolledClass);
+      });
+    </script>
+
+
+     {%- capture productTemplate -%}{% render 'globo.filter.product', themeTranslation: shop.metafields.globoFilter.themeTranslation.value[request.locale.iso_code] %}{%- endcapture -%}{%- unless productTemplate contains 'Liquid error' -%}<script id="gspfProduct" type="template/html">{{- productTemplate | replace: "script>", "scripttag>" -}}</script>{%- endunless -%} 
+  {{'tiny-img-link-preloader.js' | asset_url | script_tag }}
+</body>
+</html>

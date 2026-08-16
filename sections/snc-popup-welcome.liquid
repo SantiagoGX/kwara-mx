@@ -1,0 +1,1094 @@
+{%- liquid
+  assign section_id = section.id
+  assign enabled = section.settings.enable
+  assign trigger = section.settings.trigger_type
+  assign delay_seconds = section.settings.delay_seconds
+  assign legacy_suppress = section.settings.suppress_days | default: 30
+  assign dismiss_days = section.settings.suppress_days_after_dismiss | default: legacy_suppress
+  assign subscribe_days = section.settings.suppress_days_after_subscribe | default: legacy_suppress
+  assign duplicate_days = section.settings.suppress_days_after_duplicate | default: subscribe_days
+  assign welcome_audience = section.settings.welcome_audience | default: 'respect_local'
+  assign ls_key = 'kwara_popup_welcome_v2'
+-%}
+
+{%- if enabled -%}
+
+<style>
+  #shopify-section-{{ section_id }} {
+    display: contents;
+  }
+
+  /* Tokens alineados con home (main hero, info hero): bosque #2A4432, crema #f8f5ed, gris F1F1F1, Typos + Nunito + Inconsolata */
+  .kwara-welcome-overlay {
+    --kw-forest: #2a4432;
+    --kw-forest-mid: #3d5c47;
+    --kw-ink: #1a211c;
+    --kw-cream: #f8f5ed;
+    --kw-paper: #fafaf8;
+    --kw-warm: #c4a574;
+    --kw-radius-outer: 20px;
+    --kw-radius-soft: 12px;
+    --kw-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(16px, 4vw, 28px);
+    background: rgba(22, 28, 24, 0.48);
+    backdrop-filter: blur(14px) saturate(1.1);
+    -webkit-backdrop-filter: blur(14px) saturate(1.1);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.45s var(--kw-ease-out);
+  }
+
+  .kwara-welcome-overlay.is-open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* Solo con clase añadida por JS al seleccionar la sección en el editor de temas de Shopify */
+  .kwara-welcome-overlay.kwara-welcome-overlay--theme-editor {
+    background: rgba(22, 28, 24, 0.32);
+    z-index: 10001;
+  }
+
+  .kwara-welcome-modal {
+    position: relative;
+    width: 100%;
+    max-width: 940px;
+    max-height: 90vh;
+    border-radius: var(--kw-radius-outer);
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    isolation: isolate;
+    box-shadow:
+      0 0 0 1px rgba(42, 68, 50, 0.07),
+      0 0 0 8px rgba(248, 245, 237, 0.12),
+      0 2px 4px rgba(26, 33, 28, 0.04),
+      0 32px 100px rgba(18, 26, 22, 0.22),
+      0 14px 40px rgba(26, 33, 28, 0.1);
+    transform: scale(0.96) translateY(16px);
+    opacity: 0;
+    transition: transform 0.55s var(--kw-ease-out), opacity 0.5s var(--kw-ease-out);
+  }
+
+  .kwara-welcome-modal::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 4;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      inset 0 -1px 0 rgba(42, 68, 50, 0.04);
+  }
+
+  .kwara-welcome-overlay.is-open .kwara-welcome-modal {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+
+  /* --- Columna imagen: foto limpia, sin overlays ni oscurecido --- */
+  .kwara-welcome-image {
+    position: relative;
+    min-height: 520px;
+    background-color: #e8e6e3;
+    overflow: hidden;
+  }
+
+  .kwara-welcome-image img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center center;
+    border-radius: 0;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    animation: kwara-welcome-ken-burns 22s ease-in-out infinite alternate;
+    transform-origin: 50% 40%;
+  }
+
+  @keyframes kwara-welcome-ken-burns {
+    from { transform: scale(1); }
+    to   { transform: scale(1.045); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kwara-welcome-image img {
+      animation: none;
+    }
+    .kwara-welcome-modal,
+    .kwara-welcome-overlay,
+    .kwara-welcome-eyebrow,
+    .kwara-welcome-heading,
+    .kwara-welcome-description,
+    .kwara-welcome-form,
+    .kwara-welcome-decline {
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  /* --- Columna contenido: papel + ruido (misma lógica que hero) --- */
+  .kwara-welcome-content {
+    position: relative;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: linear-gradient(
+      168deg,
+      var(--kw-cream) 0%,
+      var(--kw-paper) 28%,
+      #ffffff 72%
+    );
+    border-left: 1px solid rgba(42, 68, 50, 0.07);
+    box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.65);
+  }
+
+  .kwara-welcome-content::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.055;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='nw'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23nw)'/%3E%3C/svg%3E");
+  }
+
+  .kwara-welcome-content::after {
+    content: '';
+    position: absolute;
+    top: -20%;
+    right: -12%;
+    width: 52%;
+    height: 70%;
+    pointer-events: none;
+    z-index: 0;
+    background: radial-gradient(circle at 40% 40%, rgba(42, 68, 50, 0.055) 0%, transparent 65%);
+    opacity: 1;
+  }
+
+  .kwara-welcome-content-inner {
+    position: relative;
+    z-index: 1;
+    padding: clamp(48px, 6vw, 72px) clamp(32px, 4.5vw, 48px);
+    max-width: 400px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .kwara-welcome-eyebrow,
+  .kwara-welcome-heading,
+  .kwara-welcome-description,
+  .kwara-welcome-form,
+  .kwara-welcome-decline {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.5s var(--kw-ease-out), transform 0.55s var(--kw-ease-out);
+  }
+
+  .kwara-welcome-overlay.is-open .kwara-welcome-eyebrow {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 0.12s;
+  }
+
+  .kwara-welcome-overlay.is-open .kwara-welcome-heading {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 0.22s;
+  }
+
+  .kwara-welcome-overlay.is-open .kwara-welcome-description {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 0.34s;
+  }
+
+  .kwara-welcome-overlay.is-open .kwara-welcome-form {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 0.44s;
+  }
+
+  .kwara-welcome-overlay.is-open .kwara-welcome-decline {
+    opacity: 1;
+    transform: translateY(0);
+    transition-delay: 0.54s;
+  }
+
+  .kwara-welcome-eyebrow {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: rgba(42, 68, 50, 0.82);
+    margin: 0 0 20px;
+    line-height: 1.55;
+    padding: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+    max-width: 22em;
+  }
+
+  .kwara-welcome-heading {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: clamp(1.9rem, 3.1vw + 0.42rem, 2.55rem);
+    line-height: 1.06;
+    letter-spacing: -0.028em;
+    color: #101612;
+    margin: 0 0 22px;
+    font-weight: normal;
+    text-wrap: balance;
+    text-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.95),
+      0 2px 3px rgba(26, 33, 28, 0.04);
+  }
+
+  .kwara-welcome-description {
+    font-family: var(--font--paragraph--family, 'Inconsolata', monospace);
+    font-size: 13px;
+    line-height: 1.88;
+    color: rgba(26, 33, 28, 0.62);
+    margin: 0 0 32px;
+    max-width: 34em;
+    padding: 0;
+    border: none;
+  }
+
+  .kwara-welcome-form {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 26px 22px 26px;
+    margin-top: 2px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(249, 248, 245, 0.9) 100%);
+    border: 1px solid rgba(42, 68, 50, 0.09);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.95) inset,
+      inset 0 0 0 1px rgba(255, 255, 255, 0.4),
+      0 14px 48px rgba(26, 33, 28, 0.07),
+      0 4px 14px rgba(42, 68, 50, 0.035);
+  }
+
+  .kwara-welcome-form::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 18%;
+    right: 18%;
+    height: 1px;
+    border-radius: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(196, 165, 116, 0.45) 35%,
+      rgba(42, 68, 50, 0.12) 50%,
+      rgba(196, 165, 116, 0.45) 65%,
+      transparent 100%
+    );
+    pointer-events: none;
+  }
+
+  .kwara-welcome-input {
+    height: 56px;
+    border: 1px solid rgba(42, 68, 50, 0.16);
+    border-radius: var(--kw-radius-soft);
+    padding: 0 18px;
+    font-family: var(--font--paragraph--family, 'Inconsolata', monospace);
+    font-size: 14px;
+    color: var(--kw-ink);
+    width: 100%;
+    background: linear-gradient(180deg, #ffffff 0%, #faf9f7 100%);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.9),
+      inset 0 -1px 1px rgba(26, 33, 28, 0.04),
+      0 2px 6px rgba(26, 33, 28, 0.04);
+    outline: none;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, transform 0.2s ease;
+    box-sizing: border-box;
+  }
+
+  .kwara-welcome-input:hover {
+    border-color: rgba(42, 68, 50, 0.26);
+    background: #fff;
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 1),
+      0 4px 14px rgba(42, 68, 50, 0.07);
+  }
+
+  .kwara-welcome-input:focus {
+    border-color: var(--kw-forest);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 1),
+      0 0 0 3px rgba(42, 68, 50, 0.14),
+      0 6px 18px rgba(42, 68, 50, 0.08);
+  }
+
+  .kwara-welcome-input:focus-visible {
+    outline: none;
+  }
+
+  .kwara-welcome-input::placeholder {
+    color: rgba(42, 68, 50, 0.35);
+  }
+
+  .kwara-welcome-btn {
+    height: 56px;
+    background: linear-gradient(180deg, var(--kw-forest-mid) 0%, var(--kw-forest) 100%);
+    color: #ffffff;
+    border: none;
+    border-radius: 100px;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    cursor: pointer;
+    width: 100%;
+    transition: transform 0.25s var(--kw-ease-out), box-shadow 0.25s ease, filter 0.25s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 10px 28px rgba(42, 68, 50, 0.28);
+  }
+
+  .kwara-welcome-btn:hover {
+    filter: brightness(1.06);
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 16px 40px rgba(42, 68, 50, 0.35);
+  }
+
+  .kwara-welcome-btn:active {
+    transform: translateY(0);
+    filter: brightness(0.98);
+    box-shadow:
+      inset 0 2px 6px rgba(0, 0, 0, 0.12),
+      0 6px 16px rgba(42, 68, 50, 0.22);
+  }
+
+  .kwara-welcome-btn:hover .btn-arrow {
+    transform: translateX(4px);
+  }
+
+  .kwara-welcome-btn:focus-visible {
+    outline: 2px solid var(--kw-cream);
+    outline-offset: 3px;
+  }
+
+  .kwara-welcome-btn:disabled {
+    background: #9aa297;
+    color: rgba(255, 255, 255, 0.92);
+    filter: none;
+    transform: none;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .kwara-welcome-btn .btn-arrow {
+    font-size: 14px;
+    letter-spacing: 0;
+    transition: transform 0.2s ease;
+    display: inline-block;
+  }
+
+  .kwara-welcome-btn .btn-spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: welcome-spin 0.7s linear infinite;
+    display: none;
+  }
+
+  .kwara-welcome-btn.is-loading .btn-spinner {
+    display: block;
+  }
+
+  .kwara-welcome-btn.is-loading .btn-label {
+    display: none;
+  }
+
+  .kwara-welcome-btn.is-loading .btn-arrow {
+    display: none;
+  }
+
+  @keyframes welcome-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .kwara-welcome-message {
+    font-family: var(--font--paragraph--family, 'Inconsolata', monospace);
+    font-size: 12px;
+    line-height: 1.55;
+    padding: 12px 16px;
+    border-radius: var(--kw-radius-soft);
+    display: none;
+    border: 1px solid transparent;
+  }
+
+  .kwara-welcome-message.is-success {
+    display: block;
+    background: rgba(240, 247, 242, 0.95);
+    color: var(--kw-forest);
+    border-color: rgba(42, 68, 50, 0.12);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  }
+
+  .kwara-welcome-message.is-error {
+    display: block;
+    background: rgba(253, 240, 240, 0.95);
+    color: #8a3333;
+    border-color: rgba(180, 68, 68, 0.15);
+  }
+
+  .kwara-welcome-decline {
+    font-family: var(--font--paragraph--family, 'Inconsolata', monospace);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: rgba(42, 68, 50, 0.45);
+    text-align: center;
+    margin-top: 22px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 8px 12px;
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: color 0.25s ease, border-color 0.25s ease;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .kwara-welcome-decline:hover {
+    color: var(--kw-forest);
+    border-bottom-color: rgba(42, 68, 50, 0.25);
+  }
+
+  .kwara-welcome-decline:focus-visible {
+    outline: 2px solid rgba(42, 68, 50, 0.25);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Cierre: cristal esmerilado (eco del botón flotante del hero) */
+  .kwara-welcome-close {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(16px) saturate(1.2);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    border: 1px solid rgba(42, 68, 50, 0.1);
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 30;
+    box-shadow: 0 4px 16px rgba(26, 33, 28, 0.08);
+    transition: transform 0.25s var(--kw-ease-out), background 0.25s ease, border-color 0.25s ease;
+  }
+
+  .kwara-welcome-close:hover {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: rgba(42, 68, 50, 0.18);
+    transform: scale(1.04);
+  }
+
+  .kwara-welcome-close:focus-visible {
+    outline: 2px solid var(--kw-forest);
+    outline-offset: 3px;
+  }
+
+  .kwara-welcome-close svg {
+    width: 15px;
+    height: 15px;
+    color: var(--kw-ink);
+    transition: color 0.2s ease;
+  }
+
+  .kwara-welcome-close svg line {
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
+  .kwara-welcome-close:hover svg {
+    color: var(--kw-forest);
+  }
+
+  @media screen and (max-width: 680px) {
+    .kwara-welcome-modal {
+      grid-template-columns: 1fr;
+      max-height: 95vh;
+    }
+
+    .kwara-welcome-image {
+      min-height: 200px;
+      max-height: 240px;
+    }
+
+    .kwara-welcome-image img {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+    }
+
+    .kwara-welcome-content {
+      border-left: none;
+      border-top: 1px solid rgba(42, 68, 50, 0.07);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .kwara-welcome-content-inner {
+      padding: 32px 24px 40px;
+      max-width: none;
+      margin: 0 auto;
+    }
+
+    .kwara-welcome-form {
+      padding: 18px 16px 20px;
+    }
+
+    .kwara-welcome-close {
+      top: 14px;
+      right: 14px;
+      width: 40px;
+      height: 40px;
+    }
+  }
+</style>
+
+<div
+  class="kwara-welcome-overlay"
+  id="kwara-welcome-overlay"
+  role="dialog"
+  aria-modal="true"
+  aria-label="{{ section.settings.heading | escape }}"
+>
+  <div class="kwara-welcome-modal">
+
+    {%- if section.settings.image_desktop != blank -%}
+      <div class="kwara-welcome-image">
+        <img
+          src="{{ section.settings.image_desktop | image_url: width: 900 }}"
+          alt="{{ section.settings.heading | escape }}"
+          width="900"
+          height="1125"
+          loading="lazy"
+        >
+      </div>
+    {%- else -%}
+      <div class="kwara-welcome-image"></div>
+    {%- endif -%}
+
+    <div class="kwara-welcome-content">
+      <div class="kwara-welcome-content-inner">
+      <p class="kwara-welcome-eyebrow">{{ section.settings.eyebrow | default: 'Kwara — Hecho en Michoacán' | escape }}</p>
+      <h2 class="kwara-welcome-heading">{{ section.settings.heading | escape }}</h2>
+      <p class="kwara-welcome-description">{{ section.settings.subtitle | escape }}</p>
+
+      <form id="kwara-welcome-form" novalidate>
+        <div class="kwara-welcome-form" id="kwara-welcome-fields">
+          <input
+            class="kwara-welcome-input"
+            type="email"
+            name="email"
+            placeholder="{{ section.settings.placeholder | default: 'Tu correo electrónico' | escape }}"
+            autocomplete="email"
+            required
+          >
+          <button type="submit" class="kwara-welcome-btn" id="kwara-welcome-btn">
+            <span class="btn-label">{{ section.settings.button_label | default: 'OBTENER DESCUENTO' | escape }}</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+            <span class="btn-spinner" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="kwara-welcome-message" id="kwara-welcome-message" role="alert"></div>
+      </form>
+
+      <button class="kwara-welcome-decline" id="kwara-welcome-decline" type="button">
+        {{ section.settings.decline_label | default: '— No gracias, seguir sin descuento' | escape }}
+      </button>
+      </div>
+    </div>
+
+    <button class="kwara-welcome-close" id="kwara-welcome-close-btn" type="button" aria-label="{{ section.settings.close_aria_label | default: 'Cerrar' | escape }}">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <line x1="6" y1="6" x2="18" y2="18" stroke-linecap="round"/>
+        <line x1="18" y1="6" x2="6" y2="18" stroke-linecap="round"/>
+      </svg>
+    </button>
+
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  var SECTION_ID = {{ section.id | json }};
+  var LIST_ID = {{ section.settings.klaviyo_list_id | json }};
+
+  var MSG = {
+    invalidEmail: {{ section.settings.error_invalid_email | default: 'Por favor ingresa un correo válido.' | json }},
+    networkError: {{ section.settings.error_generic | default: 'Algo salió mal. Inténtalo de nuevo.' | json }},
+    duplicateEmail: {{ section.settings.error_duplicate_email | default: 'Este correo ya está en nuestra lista. ¡Gracias!' | json }},
+    success: {{ section.settings.success_message | default: '¡Gracias! Tu código llegará pronto a tu correo.' | json }}
+  };
+
+  var LS_KEY = '{{ ls_key }}';
+  var DISMISS_DAYS = {{ dismiss_days }};
+  var SUBSCRIBE_DAYS = {{ subscribe_days }};
+  var DUPLICATE_DAYS = {{ duplicate_days }};
+  var DAY_MS = 24 * 60 * 60 * 1000;
+  var TRIGGER = {{ trigger | json }};
+  var DELAY_MS = {{ delay_seconds | default: 7 }} * 1000;
+  var PREVIEW_WELCOME = false;
+  try {
+    PREVIEW_WELCOME = new URLSearchParams(window.location.search).get('kwara_preview_welcome') === '1';
+  } catch (e) {}
+
+  var WELCOME_AUDIENCE = {{ welcome_audience | json }};
+  function ignoreWelcomeStorage() {
+    return PREVIEW_WELCOME || WELCOME_AUDIENCE === 'always_every_visit';
+  }
+
+  function readWelcomeState() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (!raw) return { d: null, s: null, k: null };
+      var trimmed = raw.trim();
+      var legacy = parseInt(trimmed, 10);
+      if (!isNaN(legacy) && String(legacy) === trimmed) {
+        return { d: legacy, s: null, k: null };
+      }
+      var o = JSON.parse(raw);
+      return {
+        d: o.d != null ? o.d : null,
+        s: o.s != null ? o.s : null,
+        k: o.k != null ? o.k : null
+      };
+    } catch (e) {
+      return { d: null, s: null, k: null };
+    }
+  }
+
+  function writeWelcomeState(o) {
+    if (ignoreWelcomeStorage()) return;
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({ d: o.d || null, s: o.s || null, k: o.k || null }));
+    } catch (e) {}
+  }
+
+  function isDismissed() {
+    if (ignoreWelcomeStorage()) return false;
+    var st = readWelcomeState();
+    var now = Date.now();
+    if (st.k != null && DUPLICATE_DAYS > 0 && now - st.k < DUPLICATE_DAYS * DAY_MS) return true;
+    if (st.s != null && SUBSCRIBE_DAYS > 0 && now - st.s < SUBSCRIBE_DAYS * DAY_MS) return true;
+    if (st.d != null && DISMISS_DAYS > 0 && now - st.d < DISMISS_DAYS * DAY_MS) return true;
+    return false;
+  }
+
+  function recordWelcomeDismiss() {
+    if (ignoreWelcomeStorage()) return;
+    var st = readWelcomeState();
+    st.d = Date.now();
+    writeWelcomeState(st);
+  }
+
+  function recordWelcomeSubscribe() {
+    if (ignoreWelcomeStorage()) return;
+    var st = readWelcomeState();
+    st.s = Date.now();
+    writeWelcomeState(st);
+  }
+
+  function recordWelcomeDuplicate() {
+    if (ignoreWelcomeStorage()) return;
+    var st = readWelcomeState();
+    st.k = Date.now();
+    writeWelcomeState(st);
+  }
+
+  var overlay = document.getElementById('kwara-welcome-overlay');
+  if (!overlay) return;
+
+  function isCollectionActive() {
+    // Don't open if collection pop-up is currently open
+    return window.__kwaraActivePopup === 'collection' ||
+      !!document.querySelector('.kwara-collection-overlay.is-open');
+  }
+
+  function openPopup() {
+    if (isCollectionActive()) return;
+    window.__kwaraActivePopup = 'welcome';
+    overlay.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closePopup() {
+    var editorPreview = overlay.classList.contains('kwara-welcome-overlay--theme-editor');
+    var hadOpen = overlay.classList.contains('is-open');
+    window.__kwaraActivePopup = null;
+    overlay.classList.remove('is-open', 'kwara-welcome-overlay--theme-editor');
+    document.body.style.overflow = '';
+    if (!editorPreview) recordWelcomeDismiss();
+    if (!editorPreview && hadOpen) {
+      try {
+        document.dispatchEvent(new CustomEvent('kwara:welcome:closed', { bubbles: true }));
+      } catch (e) {}
+    }
+  }
+
+  document.getElementById('kwara-welcome-close-btn').addEventListener('click', closePopup);
+  document.getElementById('kwara-welcome-decline').addEventListener('click', closePopup);
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) closePopup();
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && overlay.classList.contains('is-open')) closePopup();
+  });
+
+  // Form AJAX submission
+  var form = document.getElementById('kwara-welcome-form');
+  var btn = document.getElementById('kwara-welcome-btn');
+  var messageEl = document.getElementById('kwara-welcome-message');
+  var fieldsEl = document.getElementById('kwara-welcome-fields');
+
+  function showMessage(text, type) {
+    messageEl.textContent = text;
+    messageEl.className = 'kwara-welcome-message is-' + type;
+  }
+
+  if (form) {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      var emailInput = form.querySelector('input[type="email"]');
+      var email = emailInput ? emailInput.value.trim() : '';
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showMessage(MSG.invalidEmail, 'error');
+        return;
+      }
+
+      btn.classList.add('is-loading');
+      btn.disabled = true;
+      messageEl.className = 'kwara-welcome-message';
+
+      var params = new URLSearchParams();
+      params.append('g', LIST_ID);
+      params.append('email', email);
+      params.append('$fields', '$source');
+      params.append('$source', 'PopupWelcome');
+
+      fetch('https://manage.kmail-lists.com/ajax/subscriptions/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString()
+      })
+      .then(function(response) { return response.json(); })
+      .then(function(data) {
+        if (data && data.errors) throw new Error('already_taken');
+        return 'ok';
+      })
+      .then(function() {
+        btn.classList.remove('is-loading');
+        fieldsEl.style.display = 'none';
+        showMessage(MSG.success, 'success');
+        if (!overlay.classList.contains('kwara-welcome-overlay--theme-editor')) {
+          recordWelcomeSubscribe();
+          setTimeout(closePopup, 3000);
+        }
+      })
+      .catch(function(err) {
+        btn.classList.remove('is-loading');
+        btn.disabled = false;
+        if (err.message === 'already_taken') {
+          showMessage(MSG.duplicateEmail, 'error');
+          if (!overlay.classList.contains('kwara-welcome-overlay--theme-editor')) {
+            recordWelcomeDuplicate();
+            setTimeout(closePopup, 2500);
+          }
+        } else {
+          showMessage(MSG.networkError, 'error');
+        }
+      });
+    });
+  }
+
+  function sectionEventMatches(ev) {
+    return ev.detail && ev.detail.sectionId != null && String(ev.detail.sectionId) === String(SECTION_ID);
+  }
+
+  document.addEventListener('shopify:section:select', function(ev) {
+    if (!sectionEventMatches(ev)) return;
+    overlay.classList.add('is-open', 'kwara-welcome-overlay--theme-editor');
+    document.body.style.overflow = '';
+  });
+  document.addEventListener('shopify:section:deselect', function(ev) {
+    if (!sectionEventMatches(ev)) return;
+    closePopup();
+  });
+  document.addEventListener('shopify:section:unload', function(ev) {
+    if (!sectionEventMatches(ev)) return;
+    closePopup();
+  });
+
+  // Trigger logic (solo tienda; en editor de Shopify los eventos shopify:section:* abren vista previa)
+  if (isDismissed()) return;
+
+  function tryOpen() {
+    if (isDismissed()) return;
+    if (isCollectionActive()) {
+      // Collection popup is open — listen for it to close, then open welcome after 3s
+      document.addEventListener('kwara:popup:closed', function handler() {
+        document.removeEventListener('kwara:popup:closed', handler);
+        setTimeout(function() {
+          if (!isDismissed()) openPopup();
+        }, 3000);
+      });
+      return;
+    }
+    openPopup();
+  }
+
+  if (TRIGGER === 'exit_intent') {
+    var triggered = false;
+    document.addEventListener('mouseleave', function(e) {
+      if (e.clientY < 10 && !triggered) {
+        triggered = true;
+        tryOpen();
+      }
+    });
+    // Fallback delay
+    setTimeout(function() {
+      if (!triggered && !isDismissed()) {
+        triggered = true;
+        tryOpen();
+      }
+    }, 15000);
+  } else {
+    // delay_7s (default)
+    setTimeout(tryOpen, DELAY_MS);
+  }
+
+})();
+</script>
+
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Pop-up Welcome",
+  "class": "section--snc-popup-welcome",
+  "tag": "div",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Activación"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable",
+      "label": "Activar pop-up",
+      "default": true,
+      "info": "Silencio: tres rangos (cerrar / suscribir / duplicado) más “Quién ve el pop-up”. Pruebas sin borrar datos: ?kwara_preview_welcome=1"
+    },
+    {
+      "type": "select",
+      "id": "trigger_type",
+      "label": "Disparador",
+      "default": "delay_7s",
+      "options": [
+        { "value": "delay_7s", "label": "Delay de 7 segundos" },
+        { "value": "exit_intent", "label": "Exit-intent (mouseleave)" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "delay_seconds",
+      "label": "Segundos de delay",
+      "min": 3,
+      "max": 20,
+      "step": 1,
+      "default": 7,
+      "info": "Solo aplica si el disparador es 'Delay'"
+    },
+    {
+      "type": "header",
+      "content": "Silencio en el navegador (días)"
+    },
+    {
+      "type": "range",
+      "id": "suppress_days_after_dismiss",
+      "label": "Tras cerrar sin suscribirse",
+      "min": 0,
+      "max": 180,
+      "step": 2,
+      "default": 30,
+      "info": "Pasos de 2 días (límite del editor). Cerrar (X), declinar, clic fuera o Escape. 0 = no silenciar."
+    },
+    {
+      "type": "range",
+      "id": "suppress_days_after_subscribe",
+      "label": "Tras suscripción exitosa",
+      "min": 0,
+      "max": 400,
+      "step": 4,
+      "default": 32,
+      "info": "Pasos de 4 días (hasta ~400). 0 = no silenciar."
+    },
+    {
+      "type": "range",
+      "id": "suppress_days_after_duplicate",
+      "label": "Tras “correo ya en la lista”",
+      "min": 0,
+      "max": 400,
+      "step": 4,
+      "default": 32,
+      "info": "Mismos pasos que suscripción exitosa. 0 = no silenciar."
+    },
+    {
+      "type": "select",
+      "id": "welcome_audience",
+      "label": "Quién ve el pop-up (almacenamiento local)",
+      "default": "respect_local",
+      "options": [
+        {
+          "value": "respect_local",
+          "label": "Respetar navegador (recomendado)"
+        },
+        {
+          "value": "always_every_visit",
+          "label": "Todos los visitantes, cada visita"
+        }
+      ],
+      "info": "Recomendado: usa los tres rangos de “Silencio en el navegador” arriba (cerrar vs suscribir vs correo duplicado). “Cada visita”: ignora todo el guardado local. Pruebas: ?kwara_preview_welcome=1"
+    },
+    {
+      "type": "header",
+      "content": "Imagen"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_desktop",
+      "label": "Imagen (Desktop y Móvil)"
+    },
+    {
+      "type": "header",
+      "content": "Contenido"
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Línea superior (eyebrow)",
+      "default": "Kwara — Hecho en Michoacán"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Título principal",
+      "default": "10% de descuento en tu primera compra"
+    },
+    {
+      "type": "textarea",
+      "id": "subtitle",
+      "label": "Descripción",
+      "default": "Únete a la comunidad Kwara y recibe ofertas exclusivas antes que nadie."
+    },
+    {
+      "type": "text",
+      "id": "placeholder",
+      "label": "Placeholder del email",
+      "default": "Tu correo electrónico"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Texto del botón",
+      "default": "OBTENER DESCUENTO"
+    },
+    {
+      "type": "text",
+      "id": "success_message",
+      "label": "Mensaje de éxito",
+      "default": "¡Gracias! Tu código llegará pronto a tu correo."
+    },
+    {
+      "type": "text",
+      "id": "decline_label",
+      "label": "Texto “No gracias” / cerrar sin suscribirse",
+      "default": "— No gracias, seguir sin descuento"
+    },
+    {
+      "type": "text",
+      "id": "close_aria_label",
+      "label": "Etiqueta accesible del botón cerrar",
+      "default": "Cerrar"
+    },
+    {
+      "type": "header",
+      "content": "Mensajes del formulario (validación y errores)"
+    },
+    {
+      "type": "text",
+      "id": "error_invalid_email",
+      "label": "Correo no válido",
+      "default": "Por favor ingresa un correo válido."
+    },
+    {
+      "type": "text",
+      "id": "error_generic",
+      "label": "Error de red o servidor",
+      "default": "Algo salió mal. Inténtalo de nuevo."
+    },
+    {
+      "type": "text",
+      "id": "error_duplicate_email",
+      "label": "Correo ya registrado",
+      "default": "Este correo ya está en nuestra lista. ¡Gracias!"
+    },
+    {
+      "type": "header",
+      "content": "Klaviyo"
+    },
+    {
+      "type": "text",
+      "id": "klaviyo_list_id",
+      "label": "Klaviyo List ID",
+      "default": "W855a6",
+      "info": "ID de la lista de Klaviyo. Los suscriptores se registran directamente en Klaviyo."
+    }
+  ],
+  "enabled_on": {
+    "groups": ["aside"]
+  }
+}
+{% endschema %}

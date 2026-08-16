@@ -1,0 +1,910 @@
+{%- comment -%}
+  SNC Footer - Footer personalizado según diseño Figma
+  Estructura:
+  - Trust badges (iconos de confianza)
+  - Footer principal (logo, newsletter, redes sociales, menús, copyright)
+{%- endcomment -%}
+
+{%- liquid
+  assign logo = section.settings.logo
+  assign logo_width = section.settings.logo_width | default: 260
+-%}
+
+<style>
+  .snc-footer {
+    background-color: #F1F1F1;
+    width: 100%;
+    padding: 20px;
+  }
+
+  .snc-footer--container {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  /* ========================================
+     TRUST BADGES SECTION
+     ======================================== */
+  .snc-footer--trust-badges {
+    width: 100%;
+    margin: 0 0 10px;
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 20px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    box-sizing: border-box;
+  }
+
+  .snc-footer--trust-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  .snc-footer--trust-icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+  }
+
+  .snc-footer--trust-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .snc-footer--trust-text {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    font-weight: 400;
+    color: #2A4432;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* ========================================
+     MAIN FOOTER SECTION
+     ======================================== */
+  .snc-footer--main {
+    width: 100%;
+    margin: 0;
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 35px 40px 25px;
+    box-sizing: border-box;
+  }
+
+  /* Top Row: Logo + Newsletter + Social */
+  .snc-footer--top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 30px;
+    margin-bottom: 30px;
+  }
+
+  .snc-footer--logo-newsletter {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .snc-footer--logo {
+    display: block;
+  }
+
+  .snc-footer--logo img,
+  .snc-footer--logo-img {
+    max-width: 200px;
+    height: auto;
+    object-fit: contain;
+    display: block;
+  }
+
+  /* Newsletter Form */
+  .snc-footer--newsletter {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: nowrap;
+  }
+
+  .snc-footer--newsletter-input {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 15px;
+    color: #2A4432;
+    border: none;
+    border-bottom: 1px solid rgba(42, 68, 50, 0.3);
+    background: transparent;
+    padding: 10px 0;
+    width: 150px;
+    outline: none;
+    transition: border-color 0.2s ease;
+    border-radius: 0;
+  }
+
+  .snc-footer--newsletter-input::placeholder {
+    color: rgba(42, 68, 50, 0.5);
+  }
+
+  .snc-footer--newsletter-input:focus {
+    border-bottom-color: #2A4432;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .snc-footer--newsletter-btn {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    background-color: #2A4432;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+    flex-shrink: 0;
+  }
+
+  .snc-footer--newsletter-btn:hover {
+    background-color: #1e3326;
+    transform: scale(1.05);
+  }
+
+  .snc-footer--newsletter-btn svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 2;
+  }
+
+  /* Social Icons */
+  .snc-footer--social {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .snc-footer--social-link {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 1.5px solid #2A4432;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+    text-decoration: none;
+  }
+
+  .snc-footer--social-link:hover {
+    background-color: rgba(42, 68, 50, 0.08);
+    transform: scale(1.05);
+  }
+
+  .snc-footer--social-icon {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+  }
+
+  /* Divider */
+  .snc-footer--divider {
+    width: 100%;
+    height: 1px;
+    background-color: rgba(42, 68, 50, 0.08);
+    margin: 25px 0;
+  }
+
+  /* Menu Grid */
+  .snc-footer--menus {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 30px;
+    margin-bottom: 25px;
+  }
+
+  .snc-footer--menu-column {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .snc-footer--menu-title {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 13px;
+    font-weight: 400;
+    color: rgba(42, 68, 50, 0.5);
+    text-transform: none;
+    letter-spacing: 0;
+    margin: 0;
+  }
+
+  .snc-footer--menu-links {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .snc-footer--menu-link {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 16px;
+    font-weight: 400;
+    color: #2A4432;
+    text-decoration: none;
+    transition: opacity 0.2s ease;
+    display: block;
+  }
+
+  .snc-footer--menu-link:hover {
+    opacity: 0.7;
+  }
+
+  /* Contact Info (4th column) */
+  .snc-footer--contact-item {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 16px;
+    font-weight: 400;
+    color: #2A4432;
+    text-decoration: none;
+    display: block;
+    margin-bottom: 8px;
+    transition: opacity 0.2s ease;
+  }
+
+  .snc-footer--contact-item:hover {
+    opacity: 0.7;
+  }
+
+  .snc-footer--contact-item:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Bottom Row: Credits */
+  .snc-footer--bottom-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(42, 68, 50, 0.08);
+  }
+
+  .snc-footer--credits-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: rgba(42, 68, 50, 0.5);
+  }
+
+  .snc-footer--credits-dash {
+    width: 30px;
+    height: 1px;
+    background-color: rgba(42, 68, 50, 0.3);
+  }
+
+  .snc-footer--credits-link {
+    color: rgba(42, 68, 50, 0.5);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .snc-footer--credits-link:hover {
+    color: #2A4432;
+  }
+
+  .snc-footer--credits-right {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: rgba(42, 68, 50, 0.5);
+  }
+
+  /* ========================================
+     RESPONSIVE
+     ======================================== */
+  @media (max-width: 1200px) {
+    .snc-footer--menus {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 900px) {
+    .snc-footer--trust-badges {
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .snc-footer--trust-item {
+      flex: 0 0 calc(50% - 10px);
+    }
+
+    .snc-footer--top-row {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .snc-footer--logo-newsletter {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 20px;
+    }
+
+    .snc-footer--social {
+      width: 100%;
+      justify-content: flex-start;
+    }
+
+    .snc-footer--main {
+      padding: 30px 25px 20px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .snc-footer {
+      padding: 15px 0;
+    }
+
+    .snc-footer--container {
+      padding: 0 15px;
+    }
+
+    .snc-footer--trust-badges {
+      flex-direction: row;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 20px;
+      padding: 15px 0;
+      justify-content: flex-start;
+      scrollbar-width: none;
+    }
+    .snc-footer--trust-badges::-webkit-scrollbar {
+      display: none;
+    }
+
+    .snc-footer--trust-item {
+      flex: 0 0 auto;
+      min-width: 140px;
+    }
+
+    .snc-footer--trust-text {
+      font-size: 13px;
+    }
+
+    .snc-footer--main {
+      padding: 25px 20px 20px;
+    }
+
+    .snc-footer--newsletter {
+      flex-direction: row;
+      align-items: flex-end;
+      gap: 8px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .snc-footer--newsletter-input {
+      width: 100%;
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+    }
+    
+    .snc-footer--newsletter-success,
+    .snc-footer--newsletter-error {
+      width: 100%;
+      order: -1;
+    }
+
+    .snc-footer--menus {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .snc-footer--bottom-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .snc-footer--credits-right {
+      text-align: left;
+    }
+  }
+</style>
+
+<footer class="snc-footer" data-section-id="{{ section.id }}">
+  <div class="snc-footer--container">
+    
+    {%- comment -%} Trust Badges Section {%- endcomment -%}
+    <div class="snc-footer--trust-badges">
+      {%- for block in section.blocks -%}
+        {%- if block.type == 'trust_badge' -%}
+          <div class="snc-footer--trust-item" {{ block.shopify_attributes }}>
+            <div class="snc-footer--trust-icon">
+              <img 
+                src="{{ 'solar_shield-outline.svg' | asset_url }}" 
+                alt="" 
+                width="39" 
+                height="39"
+                loading="lazy"
+              >
+            </div>
+            <span class="snc-footer--trust-text">{{ block.settings.text }}</span>
+          </div>
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+
+    {%- comment -%} Main Footer Section {%- endcomment -%}
+    <div class="snc-footer--main">
+      
+      {%- comment -%} Top Row: Logo + Newsletter + Social {%- endcomment -%}
+      <div class="snc-footer--top-row">
+        <div class="snc-footer--logo-newsletter">
+          {%- if logo != blank -%}
+            <a href="{{ routes.root_url }}" class="snc-footer--logo" aria-label="{{ shop.name }}">
+              {%- assign logo_width_2x = logo_width | times: 2 -%}
+              {{- logo | image_url: width: logo_width_2x | image_tag:
+                alt: logo.alt | default: shop.name,
+                loading: 'lazy',
+                width: logo_width,
+                height: nil,
+                class: 'snc-footer--logo-img'
+              -}}
+            </a>
+          {%- else -%}
+            <a href="{{ routes.root_url }}" class="snc-footer--logo" aria-label="{{ shop.name }}">
+              <span style="font-family: var(--font-typos); font-size: 28px; color: #2A4432; font-weight: 700;">{{ shop.name }}</span>
+            </a>
+          {%- endif -%}
+
+          {%- comment -%} Newsletter Form {%- endcomment -%}
+          {%- form 'customer', id: 'footer-newsletter-form', class: 'snc-footer--newsletter' -%}
+            <input type="hidden" name="contact[tags]" value="newsletter">
+            
+            {%- if form.posted_successfully? -%}
+              <div class="snc-footer--newsletter-success" style="
+                font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+                font-size: 14px;
+                color: #27AE60;
+                padding: 10px 0;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex: 1;
+              ">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#27AE60" stroke-width="2">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                ¡Gracias por suscribirte!
+              </div>
+            {%- else -%}
+              <input 
+                type="email" 
+                name="contact[email]" 
+                class="snc-footer--newsletter-input" 
+                placeholder="{{ section.settings.newsletter_email_placeholder | default: 'Email' }}"
+                required
+                autocomplete="email"
+                aria-label="{{ section.settings.newsletter_email_placeholder | default: 'Email' }}"
+                value="{{ form.email }}"
+              >
+              <input 
+                type="text" 
+                name="contact[first_name]" 
+                class="snc-footer--newsletter-input" 
+                placeholder="{{ section.settings.newsletter_name_placeholder | default: 'Nombre' }}"
+                aria-label="{{ section.settings.newsletter_name_placeholder | default: 'Nombre' }}"
+                value="{{ form.first_name }}"
+              >
+              <button type="submit" class="snc-footer--newsletter-btn" aria-label="Suscribirse al newsletter">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            {%- endif -%}
+            
+            {%- if form.errors -%}
+              <div class="snc-footer--newsletter-error" style="
+                font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+                font-size: 13px;
+                color: #C0392B;
+                padding: 8px 0;
+                width: 100%;
+              ">
+                {%- for field in form.errors -%}
+                  {{ form.errors.messages[field] }}
+                {%- endfor -%}
+              </div>
+            {%- endif -%}
+          {%- endform -%}
+        </div>
+
+        {%- comment -%} Social Icons {%- endcomment -%}
+        <div class="snc-footer--social">
+          {%- if section.settings.social_facebook != blank -%}
+            <a href="{{ section.settings.social_facebook }}" target="_blank" rel="noopener noreferrer" class="snc-footer--social-link" aria-label="Facebook">
+              <img src="{{ 'ic_baseline-facebook.svg' | asset_url }}" alt="Facebook" class="snc-footer--social-icon" width="26" height="26">
+            </a>
+          {%- endif -%}
+          {%- if section.settings.social_instagram != blank -%}
+            <a href="{{ section.settings.social_instagram }}" target="_blank" rel="noopener noreferrer" class="snc-footer--social-link" aria-label="Instagram">
+              <img src="{{ 'mingcute_instagram-fill.svg' | asset_url }}" alt="Instagram" class="snc-footer--social-icon" width="26" height="26">
+            </a>
+          {%- endif -%}
+          {%- if section.settings.social_tiktok != blank -%}
+            <a href="{{ section.settings.social_tiktok }}" target="_blank" rel="noopener noreferrer" class="snc-footer--social-link" aria-label="TikTok">
+              <img src="{{ 'lineicons_tiktok-alt.svg' | asset_url }}" alt="TikTok" class="snc-footer--social-icon" width="26" height="26">
+            </a>
+          {%- endif -%}
+        </div>
+      </div>
+
+      {%- comment -%} Divider {%- endcomment -%}
+      <div class="snc-footer--divider"></div>
+
+      {%- comment -%} Menu Grid {%- endcomment -%}
+      <div class="snc-footer--menus">
+        {%- comment -%} Column 1: Más información {%- endcomment -%}
+        <div class="snc-footer--menu-column">
+          <h4 class="snc-footer--menu-title">{{ section.settings.menu1_title | default: 'Más información' }}</h4>
+          {%- if section.settings.menu1 != blank -%}
+            <ul class="snc-footer--menu-links">
+              {%- for link in linklists[section.settings.menu1].links -%}
+                <li>
+                  <a href="{{ link.url }}" class="snc-footer--menu-link">{{ link.title }}</a>
+                </li>
+              {%- endfor -%}
+            </ul>
+          {%- endif -%}
+        </div>
+
+        {%- comment -%} Column 2: Legales {%- endcomment -%}
+        <div class="snc-footer--menu-column">
+          <h4 class="snc-footer--menu-title">{{ section.settings.menu2_title | default: 'Legales' }}</h4>
+          {%- if section.settings.menu2 != blank -%}
+            <ul class="snc-footer--menu-links">
+              {%- for link in linklists[section.settings.menu2].links -%}
+                <li>
+                  <a href="{{ link.url }}" class="snc-footer--menu-link">{{ link.title }}</a>
+                </li>
+              {%- endfor -%}
+            </ul>
+          {%- endif -%}
+        </div>
+
+        {%- comment -%} Column 3: Ayuda {%- endcomment -%}
+        <div class="snc-footer--menu-column">
+          <h4 class="snc-footer--menu-title">{{ section.settings.menu3_title | default: 'Ayuda' }}</h4>
+          {%- if section.settings.menu3 != blank -%}
+            <ul class="snc-footer--menu-links">
+              {%- for link in linklists[section.settings.menu3].links -%}
+                <li>
+                  <a href="{{ link.url }}" class="snc-footer--menu-link">{{ link.title }}</a>
+                </li>
+              {%- endfor -%}
+            </ul>
+          {%- endif -%}
+        </div>
+
+        {%- comment -%} Column 4: Contacto {%- endcomment -%}
+        <div class="snc-footer--menu-column">
+          <h4 class="snc-footer--menu-title">{{ section.settings.contact_title | default: 'Contacto' }}</h4>
+          <div>
+            {%- if section.settings.contact_phone1 != blank -%}
+              <a href="tel:{{ section.settings.contact_phone1 | remove: ' ' | remove: '(' | remove: ')' }}" class="snc-footer--contact-item">
+                {{ section.settings.contact_phone1 }}
+              </a>
+            {%- endif -%}
+            {%- if section.settings.contact_phone2 != blank -%}
+              <a href="tel:{{ section.settings.contact_phone2 | remove: ' ' | remove: '(' | remove: ')' }}" class="snc-footer--contact-item">
+                {{ section.settings.contact_phone2 }}
+              </a>
+            {%- endif -%}
+            {%- if section.settings.contact_email != blank -%}
+              <a href="mailto:{{ section.settings.contact_email }}" class="snc-footer--contact-item">
+                {{ section.settings.contact_email }}
+              </a>
+            {%- endif -%}
+          </div>
+        </div>
+      </div>
+
+      {%- comment -%} Bottom Row: Credits {%- endcomment -%}
+      <div class="snc-footer--bottom-row">
+        <div class="snc-footer--credits-left">
+          <span>{{ section.settings.credits_text | default: 'HECHO CON AMOR POR' }}</span>
+          <span class="snc-footer--credits-dash"></span>
+          <a href="https://snc-designs.com/" target="_blank" rel="noopener noreferrer" class="snc-footer--credits-link">
+            {{ section.settings.credits_name | default: 'SNC DESIGNS' }}
+          </a>
+        </div>
+        <div class="snc-footer--credits-right">
+          {%- assign current_year = 'now' | date: '%Y' -%}
+          {{ section.settings.copyright_text | default: 'TODOS LOS DERECHOS RESERVADOS' }} | {{ current_year }} © {{ section.settings.brand_name | default: shop.name | upcase }}.
+        </div>
+      </div>
+
+    </div>
+  </div>
+</footer>
+
+{% schema %}
+{
+  "name": "SNC Footer",
+  "class": "section--snc-footer",
+  "tag": "section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Logo"
+    },
+    {
+      "type": "image_picker",
+      "id": "logo",
+      "label": "Logo del footer"
+    },
+    {
+      "type": "range",
+      "id": "logo_width",
+      "label": "Ancho del logo",
+      "min": 100,
+      "max": 400,
+      "step": 10,
+      "default": 260,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "Newsletter"
+    },
+    {
+      "type": "text",
+      "id": "newsletter_email_placeholder",
+      "label": "Placeholder del email",
+      "default": "Email"
+    },
+    {
+      "type": "text",
+      "id": "newsletter_name_placeholder",
+      "label": "Placeholder del nombre",
+      "default": "Nombre"
+    },
+    {
+      "type": "header",
+      "content": "Redes Sociales"
+    },
+    {
+      "type": "url",
+      "id": "social_facebook",
+      "label": "URL de Facebook"
+    },
+    {
+      "type": "url",
+      "id": "social_instagram",
+      "label": "URL de Instagram"
+    },
+    {
+      "type": "url",
+      "id": "social_tiktok",
+      "label": "URL de TikTok"
+    },
+    {
+      "type": "header",
+      "content": "Menú 1"
+    },
+    {
+      "type": "text",
+      "id": "menu1_title",
+      "label": "Título del menú 1",
+      "default": "Más información"
+    },
+    {
+      "type": "link_list",
+      "id": "menu1",
+      "label": "Menú 1"
+    },
+    {
+      "type": "header",
+      "content": "Menú 2"
+    },
+    {
+      "type": "text",
+      "id": "menu2_title",
+      "label": "Título del menú 2",
+      "default": "Legales"
+    },
+    {
+      "type": "link_list",
+      "id": "menu2",
+      "label": "Menú 2"
+    },
+    {
+      "type": "header",
+      "content": "Menú 3"
+    },
+    {
+      "type": "text",
+      "id": "menu3_title",
+      "label": "Título del menú 3",
+      "default": "Ayuda"
+    },
+    {
+      "type": "link_list",
+      "id": "menu3",
+      "label": "Menú 3"
+    },
+    {
+      "type": "header",
+      "content": "Contacto"
+    },
+    {
+      "type": "text",
+      "id": "contact_title",
+      "label": "Título de contacto",
+      "default": "Contacto"
+    },
+    {
+      "type": "text",
+      "id": "contact_phone1",
+      "label": "Teléfono 1",
+      "default": "(+34) 660 370 600"
+    },
+    {
+      "type": "text",
+      "id": "contact_phone2",
+      "label": "Teléfono 2",
+      "default": "(+34) 664 140 567"
+    },
+    {
+      "type": "text",
+      "id": "contact_email",
+      "label": "Email de contacto",
+      "default": "info@manasluadventures.com"
+    },
+    {
+      "type": "header",
+      "content": "Créditos y Copyright"
+    },
+    {
+      "type": "text",
+      "id": "credits_text",
+      "label": "Texto de créditos",
+      "default": "HECHO CON AMOR POR"
+    },
+    {
+      "type": "text",
+      "id": "credits_name",
+      "label": "Nombre del diseñador",
+      "default": "SNC DESIGNS"
+    },
+    {
+      "type": "url",
+      "id": "credits_link",
+      "label": "URL del diseñador"
+    },
+    {
+      "type": "text",
+      "id": "copyright_text",
+      "label": "Texto de copyright",
+      "default": "TODOS LOS DERECHOS RESERVADOS"
+    },
+    {
+      "type": "text",
+      "id": "brand_name",
+      "label": "Nombre de la marca",
+      "default": "KWARA"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "trust_badge",
+      "name": "Icono de confianza",
+      "settings": [
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Texto",
+          "default": "30 Días De Garantía"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "SNC Footer",
+      "blocks": [
+        {
+          "type": "trust_badge",
+          "settings": {
+            "text": "30 Días De Garantía"
+          }
+        },
+        {
+          "type": "trust_badge",
+          "settings": {
+            "text": "Hecho En México A Mano"
+          }
+        },
+        {
+          "type": "trust_badge",
+          "settings": {
+            "text": "Cambios Sin Costo"
+          }
+        },
+        {
+          "type": "trust_badge",
+          "settings": {
+            "text": "Entrega Rápida"
+          }
+        },
+        {
+          "type": "trust_badge",
+          "settings": {
+            "text": "Materiales Certificados"
+          }
+        }
+      ]
+    }
+  ],
+  "enabled_on": {
+    "groups": ["footer"]
+  }
+}
+{% endschema %}
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const trustContainer = document.querySelector('.snc-footer--trust-badges');
+    if (trustContainer && window.innerWidth <= 600) {
+      // Duplicar contenido para efecto infinito
+      trustContainer.innerHTML += trustContainer.innerHTML;
+      
+      let scrollPos = 0;
+      const speed = 0.5; // Velocidad del scroll
+      let isTouching = false;
+      
+      trustContainer.addEventListener('touchstart', () => { isTouching = true; }, {passive: true});
+      trustContainer.addEventListener('touchend', () => { isTouching = false; }, {passive: true});
+      
+      function animate() {
+        if (!isTouching) {
+          scrollPos += speed;
+          // Si llegamos a la mitad (final del primer set), reiniciamos a 0
+          if (scrollPos >= trustContainer.scrollWidth / 2) {
+            scrollPos = 0;
+          }
+          trustContainer.scrollLeft = scrollPos;
+        } else {
+          scrollPos = trustContainer.scrollLeft;
+        }
+        requestAnimationFrame(animate);
+      }
+      animate();
+    }
+  });
+</script>

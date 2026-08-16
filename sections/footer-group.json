@@ -1,0 +1,85 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "type": "footer",
+  "name": "Z · Footer",
+  "sections": {
+    "snc_footer_rMdGBj": {
+      "type": "snc-footer",
+      "blocks": {
+        "trust_badge_9j7DmF": {
+          "type": "trust_badge",
+          "settings": {
+            "text": "30 Días De Garantía"
+          }
+        },
+        "trust_badge_LQtDKh": {
+          "type": "trust_badge",
+          "settings": {
+            "text": "Hecho En México A Mano"
+          }
+        },
+        "trust_badge_zNN6ma": {
+          "type": "trust_badge",
+          "settings": {
+            "text": "Cambios Sin Costo"
+          }
+        },
+        "trust_badge_anzmWm": {
+          "type": "trust_badge",
+          "settings": {
+            "text": "Entrega Rápida"
+          }
+        },
+        "trust_badge_P7rNLQ": {
+          "type": "trust_badge",
+          "settings": {
+            "text": "Materiales Certificados"
+          }
+        }
+      },
+      "block_order": [
+        "trust_badge_9j7DmF",
+        "trust_badge_LQtDKh",
+        "trust_badge_zNN6ma",
+        "trust_badge_anzmWm",
+        "trust_badge_P7rNLQ"
+      ],
+      "name": "SNC Footer",
+      "settings": {
+        "logo": "shopify://shop_images/logoywoodkwara.png",
+        "logo_width": 260,
+        "newsletter_email_placeholder": "Email",
+        "newsletter_name_placeholder": "Nombre",
+        "social_facebook": "https://www.facebook.com/kwara.mx",
+        "social_instagram": "https://www.instagram.com/kwara.mx",
+        "social_tiktok": "https://www.tiktok.com/@kwara.mx",
+        "menu1_title": "Ayuda",
+        "menu1": "footer-nosotros",
+        "menu2_title": "Ver de nuevo",
+        "menu2": "footer-coompra-ahora",
+        "menu3_title": "Mas",
+        "menu3": "footer",
+        "contact_title": "Contacto",
+        "contact_phone1": "+52 443 606 8656",
+        "contact_phone2": "",
+        "contact_email": "info@kwaramx,com",
+        "credits_text": "Hechos en Michoacán.",
+        "credits_name": "2026 © Kwara",
+        "credits_link": "",
+        "copyright_text": "Artículos únicos e irrepetibles.",
+        "brand_name": "KWARA"
+      }
+    }
+  },
+  "order": [
+    "snc_footer_rMdGBj"
+  ]
+}

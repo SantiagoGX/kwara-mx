@@ -1,0 +1,1513 @@
+{%- comment -%}
+  Landing Page - Captura de Emails
+  Diseño: Fullscreen image con overlay de formulario
+  Sin header ni footer - Plantilla limpia
+{%- endcomment -%}
+
+{% schema %}
+{
+  "name": "SNC Landing Capture",
+  "class": "section--snc-landing-capture",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Imagen de Fondo"
+    },
+    {
+      "type": "select",
+      "id": "background_type",
+      "label": "Tipo de fondo",
+      "default": "image",
+      "options": [
+        { "value": "image", "label": "Imagen" },
+        { "value": "video", "label": "Video" }
+      ]
+    },
+    {
+      "type": "image_picker",
+      "id": "image_desktop",
+      "label": "Imagen Desktop (Horizontal)"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_mobile",
+      "label": "Imagen Móvil (Vertical)"
+    },
+    {
+      "type": "video",
+      "id": "video_desktop",
+      "label": "Video Desktop"
+    },
+    {
+      "type": "video",
+      "id": "video_mobile",
+      "label": "Video Móvil (opcional)"
+    },
+    {
+      "type": "select",
+      "id": "image_height",
+      "label": "Altura de la imagen (Desktop)",
+      "default": "fullscreen",
+      "options": [
+        { "value": "fullscreen", "label": "Pantalla completa (100vh)" },
+        { "value": "auto", "label": "Altura automática" },
+        { "value": "custom", "label": "Altura personalizada" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "custom_height",
+      "label": "Altura personalizada (px)",
+      "min": 400,
+      "max": 1200,
+      "step": 50,
+      "default": 800,
+      "unit": "px",
+      "info": "Solo aplica si seleccionas 'Altura personalizada'"
+    },
+    {
+      "type": "header",
+      "content": "Contenido"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_logo",
+      "label": "Mostrar logo",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "logo_color",
+      "label": "Color del logo",
+      "default": "white",
+      "options": [
+        { "value": "white", "label": "Blanco" },
+        { "value": "black", "label": "Negro" },
+        { "value": "inherit", "label": "Igual al texto principal" }
+      ]
+    },
+    {
+      "type": "checkbox",
+      "id": "show_pretitle",
+      "label": "Mostrar pre-título",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "pretitle",
+      "label": "Pre-título",
+      "default": "NUEVA COLECCIÓN"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_title",
+      "label": "Mostrar título",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Título",
+      "default": "Descubre lo auténtico"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_description",
+      "label": "Mostrar descripción",
+      "default": true
+    },
+    {
+      "type": "textarea",
+      "id": "description",
+      "label": "Descripción",
+      "default": "Suscríbete y sé el primero en conocer nuestras nuevas colecciones de huaraches artesanales."
+    },
+    {
+      "type": "header",
+      "content": "Formulario de Suscripción"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_form",
+      "label": "Mostrar formulario",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "placeholder",
+      "label": "Placeholder del email",
+      "default": "Ingresa tu correo electrónico"
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Texto del botón",
+      "default": "SUSCRIBIRME"
+    },
+    {
+      "type": "text",
+      "id": "success_message",
+      "label": "Mensaje de éxito",
+      "default": "¡Gracias por suscribirte! Pronto recibirás nuestras novedades."
+    },
+    {
+      "type": "text",
+      "id": "already_registered_message",
+      "label": "Mensaje de email ya registrado",
+      "default": "Este correo ya tiene un registro previo."
+    },
+    {
+      "type": "range",
+      "id": "redirect_delay",
+      "label": "Tiempo de redirección (segundos)",
+      "min": 3,
+      "max": 30,
+      "step": 1,
+      "default": 10,
+      "info": "Tiempo que esperará antes de redirigir a la tienda después de suscribirse"
+    },
+    {
+      "type": "header",
+      "content": "Botón Secundario (Opcional)"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_secondary_button",
+      "label": "Mostrar botón secundario",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "secondary_button_text",
+      "label": "Texto del botón secundario",
+      "default": "Ver colección"
+    },
+    {
+      "type": "url",
+      "id": "secondary_button_link",
+      "label": "Enlace del botón secundario"
+    },
+    {
+      "type": "checkbox",
+      "id": "secondary_button_outline",
+      "label": "Botón secundario con borde (outline)",
+      "default": true
+    },
+    {
+      "type": "color",
+      "id": "secondary_button_bg_color",
+      "label": "Color de fondo del botón secundario",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "secondary_button_text_color",
+      "label": "Color del texto del botón secundario",
+      "default": "#2A4432"
+    },
+    {
+      "type": "color",
+      "id": "secondary_button_border_color",
+      "label": "Color del borde del botón secundario",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "header",
+      "content": "Posicionamiento"
+    },
+    {
+      "type": "select",
+      "id": "content_position",
+      "label": "Posición horizontal del contenido",
+      "default": "center",
+      "options": [
+        { "value": "left", "label": "Izquierda" },
+        { "value": "center", "label": "Centro" },
+        { "value": "right", "label": "Derecha" }
+      ]
+    },
+    {
+      "type": "select",
+      "id": "content_valign",
+      "label": "Posición vertical del contenido",
+      "default": "center",
+      "options": [
+        { "value": "top", "label": "Arriba" },
+        { "value": "center", "label": "Centro" },
+        { "value": "bottom", "label": "Abajo" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "content_padding_top",
+      "label": "Espaciado superior del contenido",
+      "min": 0,
+      "max": 200,
+      "step": 10,
+      "default": 0,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "Estilos - Colores"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Color del texto",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "overlay_color",
+      "label": "Color del overlay",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "label": "Opacidad del overlay",
+      "min": 0,
+      "max": 90,
+      "step": 5,
+      "default": 30,
+      "unit": "%"
+    },
+    {
+      "type": "color",
+      "id": "button_bg_color",
+      "label": "Color de fondo del botón principal",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Color del texto del botón principal",
+      "default": "#2A4432"
+    },
+    {
+      "type": "header",
+      "content": "Estilos - Tipografía"
+    },
+    {
+      "type": "range",
+      "id": "pretitle_size",
+      "label": "Tamaño del pre-título",
+      "min": 10,
+      "max": 24,
+      "step": 1,
+      "default": 14,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "title_size",
+      "label": "Tamaño del título (Desktop)",
+      "min": 24,
+      "max": 120,
+      "step": 4,
+      "default": 72,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "title_size_mobile",
+      "label": "Tamaño del título (Móvil)",
+      "min": 20,
+      "max": 60,
+      "step": 2,
+      "default": 36,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "description_size",
+      "label": "Tamaño de la descripción",
+      "min": 14,
+      "max": 28,
+      "step": 1,
+      "default": 18,
+      "unit": "px"
+    },
+    {
+      "type": "select",
+      "id": "text_align",
+      "label": "Alineación del texto",
+      "default": "center",
+      "options": [
+        { "value": "left", "label": "Izquierda" },
+        { "value": "center", "label": "Centro" },
+        { "value": "right", "label": "Derecha" }
+      ]
+    },
+    {
+      "type": "header",
+      "content": "Estilos - Formulario"
+    },
+    {
+      "type": "range",
+      "id": "form_max_width",
+      "label": "Ancho máximo del formulario",
+      "min": 300,
+      "max": 700,
+      "step": 20,
+      "default": 460,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "input_height",
+      "label": "Alto del campo de email",
+      "min": 40,
+      "max": 70,
+      "step": 2,
+      "default": 56,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "button_height",
+      "label": "Alto del botón",
+      "min": 40,
+      "max": 70,
+      "step": 2,
+      "default": 56,
+      "unit": "px"
+    },
+    {
+      "type": "checkbox",
+      "id": "button_full_width",
+      "label": "Botón a ancho completo",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Estilos - Espaciado"
+    },
+    {
+      "type": "range",
+      "id": "content_gap",
+      "label": "Espacio entre elementos",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "default": 25,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "form_gap",
+      "label": "Espacio entre campo y botón",
+      "min": 8,
+      "max": 30,
+      "step": 2,
+      "default": 16,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "Contador Regresivo (Opcional)"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_countdown",
+      "label": "Mostrar contador regresivo",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "countdown_date",
+      "label": "Fecha de lanzamiento",
+      "info": "Formato: YYYY-MM-DD HH:MM (ej: 2025-12-31 23:59)",
+      "default": "2025-12-31 23:59"
+    },
+    {
+      "type": "text",
+      "id": "countdown_label_days",
+      "label": "Etiqueta días",
+      "default": "DÍAS"
+    },
+    {
+      "type": "text",
+      "id": "countdown_label_hours",
+      "label": "Etiqueta horas",
+      "default": "HRS"
+    },
+    {
+      "type": "text",
+      "id": "countdown_label_minutes",
+      "label": "Etiqueta minutos",
+      "default": "MIN"
+    },
+    {
+      "type": "text",
+      "id": "countdown_label_seconds",
+      "label": "Etiqueta segundos",
+      "default": "SEG"
+    },
+    {
+      "type": "color",
+      "id": "countdown_bg_color",
+      "label": "Color de fondo del contador",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "countdown_text_color",
+      "label": "Color del texto del contador",
+      "default": "#2A4432"
+    },
+    {
+      "type": "header",
+      "content": "Campos Adicionales del Formulario"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_preferences",
+      "label": "Mostrar selector de preferencias",
+      "default": false,
+      "info": "Permite al usuario seleccionar su preferencia (Hombre/Mujer/Ambos)"
+    },
+    {
+      "type": "text",
+      "id": "preferences_label",
+      "label": "Etiqueta del selector",
+      "default": "¿Qué te interesa?"
+    },
+    {
+      "type": "text",
+      "id": "preference_option_1",
+      "label": "Opción 1",
+      "default": "Hombre"
+    },
+    {
+      "type": "text",
+      "id": "preference_option_2",
+      "label": "Opción 2",
+      "default": "Mujer"
+    },
+    {
+      "type": "text",
+      "id": "preference_option_3",
+      "label": "Opción 3",
+      "default": "Ambos"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_terms",
+      "label": "Mostrar checkbox de términos",
+      "default": false
+    },
+    {
+      "type": "richtext",
+      "id": "terms_text",
+      "label": "Texto de términos",
+      "default": "<p>Acepto recibir emails y la <a href=\"/policies/privacy-policy\">política de privacidad</a></p>"
+    },
+    {
+      "type": "header",
+      "content": "Integración Klaviyo"
+    },
+    {
+      "type": "text",
+      "id": "klaviyo_list_id",
+      "label": "ID de la Lista de Klaviyo",
+      "info": "El código de 6 letras de tu lista (ej. S9xG5f)"
+    },
+    {
+      "type": "header",
+      "content": "Tracking y Métricas"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_tracking",
+      "label": "Activar tracking de eventos",
+      "default": true,
+      "info": "Registra vistas, inicios de formulario y conversiones"
+    },
+    {
+      "type": "text",
+      "id": "facebook_pixel_id",
+      "label": "Facebook Pixel ID",
+      "info": "Opcional - para trackear conversiones en Facebook Ads"
+    },
+    {
+      "type": "text",
+      "id": "google_analytics_event",
+      "label": "Nombre del evento en GA4",
+      "default": "landing_page_signup",
+      "info": "Nombre del evento que se enviará a Google Analytics"
+    },
+    {
+      "type": "text",
+      "id": "landing_page_id",
+      "label": "ID de la landing page",
+      "default": "landing_001",
+      "info": "Identificador único para distinguir esta landing en las métricas"
+    }
+  ],
+  "presets": [
+    {
+      "name": "SNC Landing Capture"
+    }
+  ]
+}
+{% endschema %}
+
+<style>
+  :root {
+    --landing-text-color: {{ section.settings.text_color }};
+    --landing-overlay-color: {{ section.settings.overlay_color }};
+    --landing-overlay-opacity: {{ section.settings.overlay_opacity | divided_by: 100.0 }};
+    --landing-button-bg: {{ section.settings.button_bg_color }};
+    --landing-button-text: {{ section.settings.button_text_color }};
+    --landing-secondary-button-bg: {{ section.settings.secondary_button_bg_color }};
+    --landing-secondary-button-text: {{ section.settings.secondary_button_text_color }};
+    --landing-secondary-button-border: {{ section.settings.secondary_button_border_color }};
+    --landing-logo-color: {{ section.settings.logo_color }};
+    --landing-pretitle-size: {{ section.settings.pretitle_size }}px;
+    --landing-title-size: {{ section.settings.title_size }}px;
+    --landing-title-size-mobile: {{ section.settings.title_size_mobile }}px;
+    --landing-desc-size: {{ section.settings.description_size }}px;
+    --landing-text-align: {{ section.settings.text_align }};
+    --landing-content-gap: {{ section.settings.content_gap }}px;
+    --landing-form-gap: {{ section.settings.form_gap }}px;
+    --landing-form-max-width: {{ section.settings.form_max_width }}px;
+    --landing-input-height: {{ section.settings.input_height }}px;
+    --landing-button-height: {{ section.settings.button_height }}px;
+    --landing-content-padding-top: {{ section.settings.content_padding_top }}px;
+  }
+
+  .snc-landing {
+    width: 100vw;
+    {% if section.settings.image_height == 'fullscreen' %}
+    height: 100vh;
+    min-height: 100vh;
+    {% elsif section.settings.image_height == 'custom' %}
+    height: {{ section.settings.custom_height }}px;
+    min-height: {{ section.settings.custom_height }}px;
+    {% else %}
+    height: auto;
+    min-height: 100vh;
+    {% endif %}
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: {% if section.settings.content_valign == 'top' %}flex-start{% elsif section.settings.content_valign == 'bottom' %}flex-end{% else %}center{% endif %};
+    justify-content: {% if section.settings.content_position == 'left' %}flex-start{% elsif section.settings.content_position == 'right' %}flex-end{% else %}center{% endif %};
+  }
+
+  .snc-landing__image-wrapper {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+  }
+
+  .snc-landing__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .snc-landing__image--desktop {
+    display: block;
+  }
+
+  .snc-landing__image--mobile {
+    display: none;
+  }
+
+  .snc-landing__overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--landing-overlay-color);
+    opacity: var(--landing-overlay-opacity);
+    z-index: 1;
+  }
+
+  .snc-landing__content {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 800px;
+    padding: 40px;
+    padding-top: calc(40px + var(--landing-content-padding-top));
+    text-align: var(--landing-text-align);
+    color: var(--landing-text-color);
+    display: flex;
+    flex-direction: column;
+    align-items: {% if section.settings.text_align == 'left' %}flex-start{% elsif section.settings.text_align == 'right' %}flex-end{% else %}center{% endif %};
+    gap: var(--landing-content-gap);
+  }
+
+  .snc-landing__logo {
+    margin-bottom: 8px;
+    display: inline-block;
+    text-decoration: none;
+    cursor: pointer;
+    transition: opacity 0.3s ease;
+  }
+  
+  .snc-landing__logo:hover {
+    opacity: 0.8;
+  }
+
+  .snc-landing__logo img {
+    height: 50px;
+    width: auto;
+    object-fit: contain;
+    {% if section.settings.logo_color == 'white' %}
+    filter: brightness(0) invert(1);
+    {% elsif section.settings.logo_color == 'black' %}
+    filter: brightness(0) invert(0);
+    {% elsif section.settings.logo_color == 'inherit' %}
+    filter: none;
+    {% endif %}
+  }
+
+  .snc-landing__pretitle {
+    font-family: var(--font-nunito, 'Nunito Sans', sans-serif);
+    font-size: var(--landing-pretitle-size);
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin: 0;
+    opacity: 0.9;
+  }
+
+  .snc-landing__title {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: var(--landing-title-size);
+    line-height: 1.1;
+    margin: 0;
+    color: inherit;
+  }
+
+  .snc-landing__description {
+    font-family: var(--font-nunito, 'Nunito Sans', sans-serif);
+    font-size: var(--landing-desc-size);
+    line-height: 1.6;
+    margin: 0;
+    opacity: 0.95;
+    max-width: 560px;
+  }
+
+  .snc-landing__form {
+    width: 100%;
+    max-width: var(--landing-form-max-width);
+    margin-top: 8px;
+  }
+
+  .snc-landing__form-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--landing-form-gap);
+  }
+
+  .snc-landing__input-wrapper {
+    position: relative;
+    width: 100%;
+  }
+
+  .snc-landing__input {
+    width: 100%;
+    height: var(--landing-input-height);
+    padding: 0 24px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50px;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    color: var(--landing-text-color);
+    font-family: var(--font-nunito, 'Nunito Sans', sans-serif);
+    font-size: 16px;
+    outline: none;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+  }
+
+  .snc-landing__input::placeholder {
+    color: var(--landing-text-color);
+    opacity: 0.7;
+  }
+
+  .snc-landing__input:focus {
+    border-color: rgba(255, 255, 255, 0.8);
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .snc-landing__button {
+    width: {% if section.settings.button_full_width %}100%{% else %}auto{% endif %};
+    min-width: {% if section.settings.button_full_width %}auto{% else %}180px{% endif %};
+    height: var(--landing-button-height);
+    padding: 0 32px;
+    border: none;
+    border-radius: 50px;
+    background: var(--landing-button-bg);
+    color: var(--landing-button-text);
+    font-family: var(--font-nunito, 'Nunito Sans', sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+  }
+
+  .snc-landing__button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  }
+
+  .snc-landing__button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .snc-landing__secondary-button {
+    width: {% if section.settings.button_full_width %}100%{% else %}auto{% endif %};
+    min-width: {% if section.settings.button_full_width %}auto{% else %}180px{% endif %};
+    height: var(--landing-button-height);
+    padding: 0 32px;
+    border: {% if section.settings.secondary_button_outline %}2px solid var(--landing-secondary-button-border){% else %}none{% endif %};
+    border-radius: 50px;
+    background: {% if section.settings.secondary_button_outline %}transparent{% else %}var(--landing-secondary-button-bg){% endif %};
+    color: var(--landing-secondary-button-text);
+    font-family: var(--font-nunito, 'Nunito Sans', sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .snc-landing__secondary-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    {% if section.settings.secondary_button_outline %}
+    background: var(--landing-secondary-button-bg);
+    color: var(--landing-secondary-button-text);
+    {% endif %}
+  }
+
+  .snc-landing__buttons {
+    display: flex;
+    flex-direction: column;
+    gap: var(--landing-form-gap);
+    width: 100%;
+    max-width: var(--landing-form-max-width);
+  }
+
+  .snc-landing__message {
+    padding: 16px 24px;
+    border-radius: 12px;
+    font-family: var(--font-nunito, 'Nunito Sans', sans-serif);
+    font-size: 14px;
+    text-align: center;
+    opacity: 0;
+    max-height: 0;
+    overflow: hidden;
+    transform: translateY(-10px);
+    transition: opacity 0.4s ease, max-height 0.4s ease, transform 0.4s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .snc-landing__message--success {
+    background: rgba(42, 68, 50, 0.9);
+    color: #fff;
+    opacity: 1;
+    max-height: 200px;
+    transform: translateY(0);
+  }
+
+  .snc-landing__message--error {
+    background: rgba(187, 71, 0, 0.9);
+    color: #fff;
+    opacity: 1;
+    max-height: 200px;
+    transform: translateY(0);
+  }
+
+  /* Contador de redirección */
+  .snc-landing__redirect-counter {
+    font-family: var(--font-nunito, 'Nunito Sans', sans-serif);
+    font-size: 14px;
+    text-align: center;
+    color: var(--landing-text-color);
+    opacity: 0.9;
+    margin-top: 12px;
+    animation: fadeIn 0.4s ease;
+  }
+
+  /* Video Background */
+  .snc-landing__video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .snc-landing__video--desktop {
+    display: block;
+  }
+
+  .snc-landing__video--mobile {
+    display: none;
+  }
+
+  /* Contador Regresivo */
+  .snc-landing__countdown {
+    display: flex;
+    gap: 16px;
+    margin: 16px 0;
+  }
+
+  .snc-landing__countdown-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 70px;
+  }
+
+  .snc-landing__countdown-number {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: {{ section.settings.countdown_bg_color | default: '#FFFFFF' }};
+    color: {{ section.settings.countdown_text_color | default: '#2A4432' }};
+    min-width: 60px;
+    text-align: center;
+  }
+
+  .snc-landing__countdown-label {
+    font-family: var(--font-nunito, 'Nunito Sans', sans-serif);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 8px;
+    color: inherit;
+    opacity: 0.9;
+  }
+
+  /* Selector de Preferencias */
+  .snc-landing__preferences {
+    width: 100%;
+    max-width: var(--landing-form-max-width);
+    margin-left: {% if section.settings.text_align == 'center' %}auto{% else %}0{% endif %};
+    margin-right: {% if section.settings.text_align == 'center' %}auto{% else %}0{% endif %};
+  }
+
+  .snc-landing__preferences-label {
+    text-align: {% if section.settings.text_align == 'center' %}center{% else %}left{% endif %};
+  }
+
+  .snc-landing__preferences-label {
+    font-family: var(--font-nunito, 'Nunito Sans', sans-serif);
+    font-size: 14px;
+    margin-bottom: 12px;
+    color: inherit;
+    opacity: 0.9;
+  }
+
+  .snc-landing__preferences-options {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .snc-landing__preference-option {
+    position: relative;
+  }
+
+  .snc-landing__preference-input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .snc-landing__preference-label {
+    display: inline-block;
+    padding: 10px 20px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50px;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--landing-text-color);
+    font-family: var(--font-nunito, 'Nunito Sans', sans-serif);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .snc-landing__preference-input:checked + .snc-landing__preference-label {
+    background: var(--landing-text-color);
+    color: var(--landing-overlay-color);
+    border-color: var(--landing-text-color);
+  }
+
+  .snc-landing__preference-label:hover {
+    border-color: rgba(255, 255, 255, 0.6);
+  }
+
+  /* Checkbox de Términos */
+  .snc-landing__terms {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 8px;
+    margin-left: {% if section.settings.text_align == 'center' %}auto{% else %}0{% endif %};
+    margin-right: {% if section.settings.text_align == 'center' %}auto{% else %}0{% endif %};
+    text-align: left;
+    width: 100%;
+    max-width: var(--landing-form-max-width);
+    justify-content: {% if section.settings.text_align == 'center' %}center{% else %}flex-start{% endif %};
+  }
+
+  .snc-landing__terms-input {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    cursor: pointer;
+    accent-color: var(--landing-text-color);
+  }
+
+  .snc-landing__terms-label {
+    font-family: var(--font-nunito, 'Nunito Sans', sans-serif);
+    font-size: 12px;
+    line-height: 1.5;
+    color: inherit;
+    opacity: 0.9;
+    cursor: pointer;
+  }
+
+  .snc-landing__terms-label a {
+    color: inherit;
+    text-decoration: underline;
+    font-weight: 600;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .snc-landing {
+      {% if section.settings.image_height == 'fullscreen' %}
+      min-height: 100vh;
+      height: 100vh;
+      {% endif %}
+    }
+
+    .snc-landing__image--desktop {
+      display: none;
+    }
+
+    .snc-landing__image--mobile {
+      display: block;
+    }
+
+    .snc-landing__content {
+      padding: 24px;
+      padding-top: calc(24px + var(--landing-content-padding-top));
+      align-items: center;
+      text-align: center;
+    }
+
+    .snc-landing__title {
+      font-size: var(--landing-title-size-mobile);
+    }
+
+    .snc-landing__form,
+    .snc-landing__buttons {
+      max-width: 100%;
+    }
+
+    .snc-landing__button,
+    .snc-landing__secondary-button {
+      width: 100%;
+    }
+    
+    .snc-landing__video--desktop {
+      display: none;
+    }
+    
+    .snc-landing__video--mobile {
+      display: block;
+    }
+    
+    .snc-landing__countdown {
+      gap: 10px;
+    }
+    
+    .snc-landing__countdown-item {
+      min-width: 55px;
+    }
+    
+    .snc-landing__countdown-number {
+      font-size: 28px;
+      padding: 10px 12px;
+    }
+    
+    .snc-landing__countdown-label {
+      font-size: 10px;
+    }
+    
+    .snc-landing__preferences-options {
+      justify-content: center;
+    }
+    
+    .snc-landing__preferences-label {
+      text-align: center;
+    }
+    
+    .snc-landing__terms {
+      text-align: left;
+      justify-content: center;
+    }
+  }
+</style>
+
+<div class="snc-landing" data-section-id="{{ section.id }}" data-landing-id="{{ section.settings.landing_page_id | default: 'landing_001' }}">
+  <div class="snc-landing__image-wrapper">
+    {%- if section.settings.background_type == 'video' -%}
+      {%- comment -%} VIDEO BACKGROUND {%- endcomment -%}
+      {%- if section.settings.video_desktop != blank -%}
+        <video 
+          class="snc-landing__video snc-landing__video--desktop"
+          autoplay 
+          muted 
+          loop 
+          playsinline
+          poster="{% if section.settings.image_desktop != blank %}{{ section.settings.image_desktop | image_url: width: 1920 }}{% endif %}"
+        >
+          <source src="{{ section.settings.video_desktop.sources[1].url }}" type="video/mp4">
+        </video>
+      {%- endif -%}
+      
+      {%- if section.settings.video_mobile != blank -%}
+        <video 
+          class="snc-landing__video snc-landing__video--mobile"
+          autoplay 
+          muted 
+          loop 
+          playsinline
+          poster="{% if section.settings.image_mobile != blank %}{{ section.settings.image_mobile | image_url: width: 800 }}{% endif %}"
+        >
+          <source src="{{ section.settings.video_mobile.sources[1].url }}" type="video/mp4">
+        </video>
+      {%- elsif section.settings.video_desktop != blank -%}
+        <video 
+          class="snc-landing__video snc-landing__video--mobile"
+          autoplay 
+          muted 
+          loop 
+          playsinline
+          poster="{% if section.settings.image_desktop != blank %}{{ section.settings.image_desktop | image_url: width: 800 }}{% endif %}"
+        >
+          <source src="{{ section.settings.video_desktop.sources[1].url }}" type="video/mp4">
+        </video>
+      {%- endif -%}
+    {%- else -%}
+      {%- comment -%} IMAGE BACKGROUND {%- endcomment -%}
+      {%- if section.settings.image_desktop != blank -%}
+        <img 
+          src="{{ section.settings.image_desktop | image_url: width: 1920 }}" 
+          alt="{{ section.settings.title | escape }}"
+          class="snc-landing__image snc-landing__image--desktop"
+          loading="eager"
+          fetchpriority="high"
+        >
+      {%- endif -%}
+      
+      {%- if section.settings.image_mobile != blank -%}
+        <img 
+          src="{{ section.settings.image_mobile | image_url: width: 800 }}" 
+          alt="{{ section.settings.title | escape }}"
+          class="snc-landing__image snc-landing__image--mobile"
+          loading="eager"
+          fetchpriority="high"
+        >
+      {%- elsif section.settings.image_desktop != blank -%}
+        <img 
+          src="{{ section.settings.image_desktop | image_url: width: 800 }}" 
+          alt="{{ section.settings.title | escape }}"
+          class="snc-landing__image snc-landing__image--mobile"
+          loading="eager"
+          fetchpriority="high"
+        >
+      {%- endif -%}
+    {%- endif -%}
+  </div>
+
+  <div class="snc-landing__overlay"></div>
+
+  <div class="snc-landing__content">
+    {%- if section.settings.show_logo -%}
+      <a href="https://kwaramx.com/" class="snc-landing__logo" aria-label="Ir a la tienda {{ shop.name }}">
+        {%- if settings.favicon != blank -%}
+          <img src="{{ settings.favicon | image_url: width: 200 }}" alt="{{ shop.name }}">
+        {%- else -%}
+          <span style="font-family: var(--font-typos, 'TyposLab', serif); font-size: 32px; color: inherit;">{{ shop.name }}</span>
+        {%- endif -%}
+      </a>
+    {%- endif -%}
+
+    {%- if section.settings.show_pretitle and section.settings.pretitle != blank -%}
+      <p class="snc-landing__pretitle">{{ section.settings.pretitle | escape }}</p>
+    {%- endif -%}
+
+    {%- if section.settings.show_title and section.settings.title != blank -%}
+      <h1 class="snc-landing__title">{{ section.settings.title | escape }}</h1>
+    {%- endif -%}
+
+    {%- if section.settings.show_description and section.settings.description != blank -%}
+      <p class="snc-landing__description">{{ section.settings.description | escape }}</p>
+    {%- endif -%}
+
+    {%- comment -%} CONTADOR REGRESIVO {%- endcomment -%}
+    {%- if section.settings.show_countdown and section.settings.countdown_date != blank -%}
+      <div class="snc-landing__countdown" data-countdown data-target-date="{{ section.settings.countdown_date }}">
+        <div class="snc-landing__countdown-item">
+          <span class="snc-landing__countdown-number" data-countdown-days>00</span>
+          <span class="snc-landing__countdown-label">{{ section.settings.countdown_label_days | escape }}</span>
+        </div>
+        <div class="snc-landing__countdown-item">
+          <span class="snc-landing__countdown-number" data-countdown-hours>00</span>
+          <span class="snc-landing__countdown-label">{{ section.settings.countdown_label_hours | escape }}</span>
+        </div>
+        <div class="snc-landing__countdown-item">
+          <span class="snc-landing__countdown-number" data-countdown-minutes>00</span>
+          <span class="snc-landing__countdown-label">{{ section.settings.countdown_label_minutes | escape }}</span>
+        </div>
+        <div class="snc-landing__countdown-item">
+          <span class="snc-landing__countdown-number" data-countdown-seconds>00</span>
+          <span class="snc-landing__countdown-label">{{ section.settings.countdown_label_seconds | escape }}</span>
+        </div>
+      </div>
+    {%- endif -%}
+
+    {%- if section.settings.show_form -%}
+      <form class="snc-landing__form" data-landing-form onsubmit="return false;" method="post" action="javascript:void(0);">
+        <div class="snc-landing__form-group">
+          {%- comment -%} SELECTOR DE PREFERENCIAS {%- endcomment -%}
+          {%- if section.settings.show_preferences -%}
+            <div class="snc-landing__preferences">
+              <p class="snc-landing__preferences-label">{{ section.settings.preferences_label | escape }}</p>
+              <div class="snc-landing__preferences-options">
+                {%- if section.settings.preference_option_1 != blank -%}
+                  <div class="snc-landing__preference-option">
+                    <input type="radio" name="preference" id="preference-1" value="{{ section.settings.preference_option_1 | escape }}" class="snc-landing__preference-input" required>
+                    <label for="preference-1" class="snc-landing__preference-label">{{ section.settings.preference_option_1 | escape }}</label>
+                  </div>
+                {%- endif -%}
+                {%- if section.settings.preference_option_2 != blank -%}
+                  <div class="snc-landing__preference-option">
+                    <input type="radio" name="preference" id="preference-2" value="{{ section.settings.preference_option_2 | escape }}" class="snc-landing__preference-input">
+                    <label for="preference-2" class="snc-landing__preference-label">{{ section.settings.preference_option_2 | escape }}</label>
+                  </div>
+                {%- endif -%}
+                {%- if section.settings.preference_option_3 != blank -%}
+                  <div class="snc-landing__preference-option">
+                    <input type="radio" name="preference" id="preference-3" value="{{ section.settings.preference_option_3 | escape }}" class="snc-landing__preference-input">
+                    <label for="preference-3" class="snc-landing__preference-label">{{ section.settings.preference_option_3 | escape }}</label>
+                  </div>
+                {%- endif -%}
+              </div>
+            </div>
+          {%- endif -%}
+
+          <div class="snc-landing__input-wrapper">
+            <input 
+              type="email" 
+              name="email" 
+              class="snc-landing__input" 
+              placeholder="{{ section.settings.placeholder | escape }}"
+              required
+              aria-label="Correo electrónico"
+              data-tracking="email_input"
+            >
+          </div>
+          
+          {%- comment -%} CHECKBOX DE TÉRMINOS {%- endcomment -%}
+          {%- if section.settings.show_terms and section.settings.terms_text != blank -%}
+            <div class="snc-landing__terms">
+              <input type="checkbox" name="terms" id="terms" class="snc-landing__terms-input" required>
+              <label for="terms" class="snc-landing__terms-label">{{ section.settings.terms_text }}</label>
+            </div>
+          {%- endif -%}
+          
+          <button type="submit" class="snc-landing__button" data-tracking="submit_button">
+            {{ section.settings.button_text | escape }}
+          </button>
+        </div>
+        <div class="snc-landing__message" data-form-message></div>
+      </form>
+    {%- endif -%}
+
+    {%- if section.settings.show_secondary_button and section.settings.secondary_button_text != blank and section.settings.secondary_button_link != blank -%}
+      <div class="snc-landing__buttons">
+        <a href="{{ section.settings.secondary_button_link }}" class="snc-landing__secondary-button">
+          {{ section.settings.secondary_button_text | escape }}
+        </a>
+      </div>
+    {%- endif -%}
+  </div>
+</div>
+
+
+<script>
+// LANDING PAGE FORM - CON TEMPORIZADOR Y REDIRECCIÓN Y KLAVIYO NATIVO
+(function() {
+  'use strict';
+  
+  const landingId = document.querySelector('.snc-landing')?.dataset.landingId || 'landing_001';
+  const REDIRECT_URL = 'https://kwaramx.com/';
+  const REDIRECT_DELAY = {{ section.settings.redirect_delay | default: 10 }}; // segundos desde configuración
+  
+  console.log('[Landing] Iniciando...', landingId);
+  
+  // =====================================================
+  // CONTADOR REGRESIVO
+  // =====================================================
+  const countdownEl = document.querySelector('[data-countdown]');
+  if (countdownEl) {
+    const targetDate = new Date(countdownEl.dataset.targetDate).getTime();
+    if (!isNaN(targetDate)) {
+      const update = function() {
+        const distance = targetDate - new Date().getTime();
+        if (distance < 0) {
+          countdownEl.innerHTML = '<div class="snc-landing__countdown-ended">¡Ya disponible!</div>';
+          return;
+        }
+        const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+        
+        const d = countdownEl.querySelector('[data-countdown-days]');
+        const h = countdownEl.querySelector('[data-countdown-hours]');
+        const m = countdownEl.querySelector('[data-countdown-minutes]');
+        const s = countdownEl.querySelector('[data-countdown-seconds]');
+        
+        if (d) d.textContent = String(days).padStart(2, '0');
+        if (h) h.textContent = String(hours).padStart(2, '0');
+        if (m) m.textContent = String(minutes).padStart(2, '0');
+        if (s) s.textContent = String(seconds).padStart(2, '0');
+      };
+      update();
+      setInterval(update, 1000);
+    }
+  }
+  
+  // =====================================================
+  // FORMULARIO - AJAX CON KLAVIYO
+  // =====================================================
+  const form = document.querySelector('[data-landing-form]');
+  if (!form) {
+    console.log('[Landing] Form no encontrado');
+    return;
+  }
+  
+  const formGroup = form.querySelector('.snc-landing__form-group');
+  const messageEl = form.querySelector('[data-form-message]');
+  const button = form.querySelector('button[type="submit"]');
+  const originalText = button ? button.textContent : 'Suscribirme';
+  
+  // Verificar si el email ya fue registrado (anti-spam básico)
+  function isAlreadyRegistered(email) {
+    const registered = JSON.parse(localStorage.getItem('landing_registered_' + landingId) || '[]');
+    return registered.includes(email.toLowerCase());
+  }
+  
+  // Guardar email registrado
+  function saveRegistration(email) {
+    const registered = JSON.parse(localStorage.getItem('landing_registered_' + landingId) || '[]');
+    registered.push(email.toLowerCase());
+    localStorage.setItem('landing_registered_' + landingId, JSON.stringify(registered));
+  }
+  
+  // Función para iniciar cuenta regresiva y redirigir
+  function startRedirect(mainMessage, isError) {
+    let seconds = REDIRECT_DELAY;
+    
+    // Ocultar solo los campos del formulario, NO todo el formulario (para mantener el mensaje visible)
+    if (formGroup) {
+      formGroup.style.display = 'none';
+    }
+    
+    // Crear o encontrar el elemento del contador
+    let counterEl = form.querySelector('.snc-landing__redirect-counter');
+    if (!counterEl) {
+      counterEl = document.createElement('div');
+      counterEl.className = 'snc-landing__redirect-counter';
+      counterEl.style.marginTop = '15px';
+      counterEl.style.fontSize = '14px';
+      counterEl.style.opacity = '0.9';
+      counterEl.style.textAlign = 'center';
+      counterEl.style.color = isError ? '#fff' : '#fff';
+      if (messageEl && messageEl.parentNode) {
+        messageEl.parentNode.insertBefore(counterEl, messageEl.nextSibling);
+      } else if (form) {
+        form.appendChild(counterEl);
+      }
+    }
+    
+    // Mostrar mensaje principal (éxito o error)
+    if (messageEl) {
+      messageEl.className = 'snc-landing__message ' + (isError ? 'snc-landing__message--error' : 'snc-landing__message--success');
+      messageEl.textContent = mainMessage;
+      messageEl.style.display = 'block';
+      messageEl.style.opacity = '1';
+      messageEl.style.maxHeight = '200px';
+      messageEl.style.transform = 'translateY(0)';
+    }
+    
+    const updateCounter = function() {
+      const redirectText = isError 
+        ? 'Redirigiendo a la tienda en ' + seconds + ' segundos...'
+        : 'Serás redirigido a nuestra tienda en ' + seconds + ' segundos...';
+      
+      if (counterEl) {
+        counterEl.textContent = redirectText;
+      }
+      
+      if (seconds <= 0) {
+        window.location.href = REDIRECT_URL;
+      } else {
+        seconds--;
+        setTimeout(updateCounter, 1000);
+      }
+    };
+    
+    updateCounter();
+  }
+  
+  // Función para enviar a Klaviyo
+  function sendToKlaviyo(email, preference) {
+    return new Promise(function(resolve) {
+      // Tomamos el ID de la lista desde el editor de Shopify
+      const listId = '{{ section.settings.klaviyo_list_id }}';
+
+      if (!listId) {
+        console.error('[Landing] Falta el ID de la lista. Agrégalo en el editor del tema.');
+        resolve(true); 
+        return;
+      }
+
+      const formData = new URLSearchParams();
+      formData.append('g', listId); 
+      formData.append('email', email);
+      formData.append('$fields', '$source,preference,landing_id');
+      formData.append('$source', 'LandingSNCKwara');
+      formData.append('landing_id', landingId);
+      
+      if (preference) {
+        formData.append('preference', preference);
+      }
+
+      fetch('https://manage.kmail-lists.com/ajax/subscriptions/subscribe', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: formData.toString()
+      })
+      .then(function(response) {
+        return response.json();
+      })
+      .then(function(data) {
+        if (data.success) {
+          console.log('[Landing] Suscriptor guardado exitosamente en Klaviyo');
+        } else {
+          console.warn('[Landing] Klaviyo devolvió un error:', data.errors);
+        }
+        resolve(true);
+      })
+      .catch(function(error) {
+        console.error('[Landing] Error de conexión con Klaviyo:', error);
+        resolve(true);
+      });
+    });
+  }
+  
+  // Handler del submit
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const emailInput = form.querySelector('input[name="email"]');
+    const preferenceInput = form.querySelector('input[name="preference"]:checked');
+    
+    if (!emailInput || !emailInput.value) {
+      if (messageEl) {
+        messageEl.className = 'snc-landing__message snc-landing__message--error';
+        messageEl.textContent = 'Por favor ingresa tu correo';
+      }
+      return false;
+    }
+    
+    const email = emailInput.value.trim();
+    const preference = preferenceInput ? preferenceInput.value : null;
+    
+    // Validar email
+    if (!email.includes('@') || !email.includes('.')) {
+      if (messageEl) {
+        messageEl.className = 'snc-landing__message snc-landing__message--error';
+        messageEl.textContent = 'Por favor ingresa un correo válido';
+      }
+      return false;
+    }
+    
+    // Verificar si ya está registrado
+    if (isAlreadyRegistered(email)) {
+      // Mostrar mensaje de error + contador
+      startRedirect('{{ section.settings.already_registered_message | escape }}', true);
+      console.log('[Landing] Email ya registrado:', email);
+      return false;
+    }
+    
+    // Estado de carga
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'ENVIANDO...';
+    }
+    if (messageEl) {
+      messageEl.className = 'snc-landing__message';
+      messageEl.textContent = '';
+    }
+    
+    // Enviar a Klaviyo
+    sendToKlaviyo(email, preference).then(function() {
+      saveRegistration(email);
+      
+      // Mostrar mensaje de éxito con contador (oculta el form-group automáticamente)
+      startRedirect('{{ section.settings.success_message | escape }}', false);
+      
+      console.log('[Landing] Suscriptor enviado a Klaviyo:', email);
+    });
+    
+    return false;
+  });
+  
+  console.log('[Landing] Formulario listo');
+})();
+</script>

@@ -1,0 +1,393 @@
+{% schema %}
+{
+  "name": "SNC Collection List",
+  "class": "section--snc-collection-list",
+  "max_blocks": 4,
+  "settings": [
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtítulo",
+      "default": "Explora"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Título",
+      "default": "Nuestras Colecciones"
+    },
+    {
+      "type": "range",
+      "id": "card_height",
+      "label": "Altura de la tarjeta (Desktop)",
+      "min": 300,
+      "max": 800,
+      "step": 10,
+      "default": 500,
+      "unit": "px"
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Texto del botón (Hover)",
+      "default": "Ver todo"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "collection",
+      "name": "Colección",
+      "settings": [
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Colección"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Imagen personalizada (opcional)"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "SNC Collection List",
+      "blocks": [
+        { "type": "collection" },
+        { "type": "collection" },
+        { "type": "collection" },
+        { "type": "collection" }
+      ]
+    }
+  ]
+}
+{% endschema %}
+
+<style>
+  .snc-collection-list {
+    padding: 60px 20px;
+    margin: 0 auto;
+    width: 100%;
+    flex-direction: column;
+    max-width: 1512px;
+  }
+
+  .snc-cl__header {
+    text-align: center;
+    margin-bottom: 40px;
+    opacity: 0;
+  }
+
+  .snc-collection-list.is-visible .snc-cl__header {
+    animation: cardEntrance 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  }
+
+  .snc-cl__subtitle {
+    font-family: var(--font-nunito, sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+    color: #2A4432;
+    display: block;
+  }
+
+  .snc-cl__title {
+    font-family: var(--font-typos, serif);
+    font-size: 40px;
+    line-height: 1.1;
+    margin: 0;
+    color: #2A4432;
+  }
+
+  .snc-cl__grid {
+    display: grid;
+    grid-template-columns: repeat({{ section.blocks.size | at_least: 1 }}, 1fr);
+    gap: 20px;
+  }
+
+  @keyframes cardEntrance {
+    from {
+      opacity: 0;
+      filter: blur(10px);
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      filter: blur(0);
+      transform: translateY(0);
+    }
+  }
+
+  .snc-cl__item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    group: group;
+    opacity: 0;
+  }
+
+  .snc-cl__item:nth-child(1) { animation-delay: 0.1s; }
+  .snc-cl__item:nth-child(2) { animation-delay: 0.2s; }
+  .snc-cl__item:nth-child(3) { animation-delay: 0.3s; }
+  .snc-cl__item:nth-child(4) { animation-delay: 0.4s; }
+
+  .snc-collection-list.is-visible .snc-cl__item {
+    animation: cardEntrance 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  }
+
+  .snc-cl__image-wrapper {
+    position: relative;
+    width: 100%;
+    height: {{ section.settings.card_height }}px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #f5f5f5;
+    margin-bottom: 0;
+  }
+
+  .snc-cl__parallax-box {
+    width: 100%;
+    height: 120%;
+    position: absolute;
+    top: -10%;
+    left: 0;
+    /* will-change aplicado dinámicamente via JS solo durante scroll */
+  }
+
+  .snc-cl__image-wrapper::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to top, rgba(0,0,0,0.7), transparent 60%);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .snc-cl__image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    display: block;
+    position: relative;
+  }
+  
+  .snc-cl__item:hover .snc-cl__image {
+    will-change: transform;
+  }
+
+  .snc-cl__item:hover .snc-cl__image {
+    transform: scale(1.1);
+  }
+
+  .snc-cl__item-title {
+    font-family: var(--font-typos, serif);
+    font-size: 24px;
+    color: #FFFFFF;
+    margin: 0;
+    text-align: left;
+    transition: opacity 0.3s ease;
+    position: absolute;
+    bottom: 30px;
+    left: 30px;
+    right: 30px;
+    z-index: 2;
+  }
+  
+  .snc-cl__item:hover .snc-cl__item-title {
+    opacity: 0.8;
+  }
+
+  .snc-cl__view-btn {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    background: #FFFFFF;
+    color: #2A4432;
+    padding: 12px 25px;
+    border-radius: 30px;
+    font-family: var(--font-nunito, sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: all 0.3s ease;
+    z-index: 3;
+    pointer-events: none;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .snc-cl__view-btn svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+
+  .snc-cl__item:hover .snc-cl__view-btn {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  @media (max-width: 1024px) {
+    .snc-cl__grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .snc-collection-list {
+      padding: 40px 20px;
+    }
+    .snc-cl__title {
+      font-size: 32px;
+    }
+    .snc-cl__grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+    }
+    .snc-cl__image-wrapper {
+      height: auto;
+      aspect-ratio: 3/4; /* Rectangular vertical (portrait) */
+    }
+    .snc-cl__view-btn {
+      display: none;
+    }
+  }
+</style>
+
+<div class="snc-collection-list" data-section-id="{{ section.id }}">
+  {%- if section.settings.title != blank or section.settings.subtitle != blank -%}
+    <div class="snc-cl__header">
+      {%- if section.settings.subtitle != blank -%}
+        <span class="snc-cl__subtitle">{{ section.settings.subtitle | escape }}</span>
+      {%- endif -%}
+      {%- if section.settings.title != blank -%}
+        <h2 class="snc-cl__title">{{ section.settings.title | escape }}</h2>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+
+  <div class="snc-cl__grid">
+    {%- for block in section.blocks -%}
+      {%- assign collection = collections[block.settings.collection] -%}
+      {%- assign image = block.settings.image | default: collection.image | default: collection.products.first.featured_image -%}
+      {%- assign title = collection.title | default: 'Colección' -%}
+      
+      <a href="{{ collection.url | default: '#' }}" class="snc-cl__item" {{ block.shopify_attributes }}>
+        <div class="snc-cl__image-wrapper">
+          <div class="snc-cl__parallax-box">
+            {%- if image != blank -%}
+              <img 
+                src="{{ image | image_url: width: 600 }}" 
+                alt="{{ title | escape }}" 
+                class="snc-cl__image"
+                loading="lazy"
+              >
+            {%- else -%}
+              {{ 'collection-1' | placeholder_svg_tag: 'snc-cl__image' }}
+            {%- endif -%}
+          </div>
+          <h3 class="snc-cl__item-title">{{ title }}</h3>
+          {%- if section.settings.button_text != blank -%}
+            <span class="snc-cl__view-btn">
+              {{ section.settings.button_text | escape }}
+              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          {%- endif -%}
+        </div>
+      </a>
+    {%- endfor -%}
+  </div>
+</div>
+
+<script>
+(function() {
+  const init = () => {
+    const section = document.querySelector('.snc-collection-list[data-section-id="{{ section.id }}"]');
+    if (!section) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+    observer.observe(section);
+
+    // Parallax Effect con will-change optimizado
+    const parallaxBoxes = section.querySelectorAll('.snc-cl__parallax-box');
+    if (parallaxBoxes.length > 0) {
+      let parallaxTicking = false;
+      let isActive = false;
+      
+      const handleParallax = () => {
+        const sectionRect = section.getBoundingClientRect();
+        const windowHeight = window.innerHeight;
+        
+        // Solo activar will-change cuando la sección está visible
+        if (sectionRect.bottom < 0 || sectionRect.top > windowHeight) {
+          if (isActive) {
+            parallaxBoxes.forEach(box => { 
+              box.style.transform = ''; 
+              box.style.willChange = 'auto';
+            });
+            isActive = false;
+          }
+          parallaxTicking = false;
+          return;
+        }
+        
+        if (!isActive) {
+          parallaxBoxes.forEach(box => { box.style.willChange = 'transform'; });
+          isActive = true;
+        }
+        
+        parallaxBoxes.forEach(box => {
+          const rect = box.parentElement.getBoundingClientRect();
+          if (rect.top < windowHeight && rect.bottom > 0) {
+            const speed = -0.08;
+            const offset = (rect.top - (windowHeight / 2)) * speed;
+            box.style.transform = `translateY(${offset}px)`;
+          }
+        });
+        parallaxTicking = false;
+      };
+      
+      window.addEventListener('scroll', function onParallaxScroll() {
+        if (parallaxTicking) return;
+        parallaxTicking = true;
+        requestAnimationFrame(handleParallax);
+      }, { passive: true });
+      handleParallax();
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+  document.addEventListener('shopify:section:load', (e) => {
+    if (e.target.querySelector('.snc-collection-list[data-section-id="{{ section.id }}"]')) {
+      init();
+    }
+  });
+})();
+</script>

@@ -1,0 +1,1419 @@
+{%- liquid
+  assign subtitle = section.settings.subtitle
+  assign title = section.settings.title
+  assign source_type = section.settings.source_type
+  assign collection = collections[section.settings.collection]
+  assign limit = section.settings.limit | default: 12
+  assign sort_by = section.settings.sort_by | default: 'default'
+  
+  # Configuración de visualización
+  assign visible_desktop = section.settings.visible_desktop | default: 3
+  assign visible_mobile = section.settings.visible_mobile | default: 1
+-%}
+
+{% schema %}
+{
+  "name": "SNC Infinite Carousel",
+  "class": "section--snc-product-carousel",
+  "settings": [
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtítulo",
+      "default": "Nuestra selección"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Título",
+      "default": "Destacados"
+    },
+    {
+      "type": "select",
+      "id": "source_type",
+      "label": "Fuente de productos",
+      "default": "collection",
+      "options": [
+        { "value": "collection", "label": "Colección" },
+        { "value": "manual", "label": "Manual (bloques)" }
+      ]
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "Colección"
+    },
+    {
+      "type": "select",
+      "id": "sort_by",
+      "label": "Orden",
+      "default": "default",
+      "options": [
+        { "value": "default", "label": "Por defecto" },
+        { "value": "best-selling", "label": "Más vendidos" },
+        { "value": "price-ascending", "label": "Precio ascendente" },
+        { "value": "price-descending", "label": "Precio descendente" },
+        { "value": "created-descending", "label": "Más reciente" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "limit",
+      "label": "Máximo de productos",
+      "min": 4,
+      "max": 24,
+      "step": 1,
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "visible_desktop",
+      "label": "Cards visibles (desktop)",
+      "min": 2,
+      "max": 4,
+      "step": 1,
+      "default": 3
+    },
+    {
+      "type": "select",
+      "id": "visible_mobile",
+      "label": "Cards visibles (móvil)",
+      "default": "1",
+      "options": [
+        { "value": "1", "label": "1" },
+        { "value": "2", "label": "2" }
+      ]
+    },
+    {
+      "type": "range",
+      "id": "card_height",
+      "label": "Alto de la tarjeta (px)",
+      "min": 260,
+      "max": 720,
+      "step": 10,
+      "default": 420
+    }
+  ],
+  "max_blocks": 20,
+  "blocks": [
+    {
+      "type": "product",
+      "name": "Producto manual",
+      "settings": [
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Producto"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "SNC Product Carousel"
+    }
+  ]
+}
+{% endschema %}
+
+<style>
+  /* Wrapper para "romper" el contenedor de la página y ser Full Width */
+  .snc-product-carousel-wrapper {
+    width: 100vw;
+    position: relative;
+    left: 50%;
+    right: 50%;
+    margin-left: -50vw;
+    margin-right: -50vw;
+    background: transparent;
+  }
+
+  .snc-carousel {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    padding: 60px 0 80px;
+  }
+
+  .snc-carousel__inner {
+    position: relative;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .snc-carousel__header {
+    text-align: center;
+    margin-bottom: 40px;
+    padding: 0 20px;
+    max-width: 1440px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .snc-carousel__subtitle {
+    font-family: var(--font-nunito, sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    color: #2A4432;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 0 0 8px 0;
+  }
+
+  .snc-carousel__title {
+    font-family: var(--font-typos, serif);
+    font-size: 48px;
+    color: #2A4432;
+    margin: 0;
+    line-height: 1.2;
+  }
+
+  /* --- LOGICA INFINITA --- */
+  .snc-carousel__track {
+    --snc-visible: {{ visible_desktop }};
+    --snc-gap: 24px;
+    /* Peek: Este padding es lo que permite ver los productos "clonados" a los lados */
+    --snc-side-padding: calc((100vw - 1200px) / 2); /* Dinámico o fijo */
+    
+    display: flex; /* Cambiamos a Flex para mejor control del flujo infinito JS */
+    gap: var(--snc-gap);
+    
+    /* Usamos un padding porcentual seguro para el efecto "Peek" */
+    padding: 0 8%;
+    
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: auto; /* El JS controlará el smooth behavior */
+    
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  
+  /* Ajuste de padding máximo para pantallas muy grandes */
+  @media (min-width: 1600px) {
+    .snc-carousel__track {
+       padding: 0 calc((100% - 1400px) / 2);
+    }
+  }
+
+  .snc-carousel__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .snc-carousel__slide {
+    scroll-snap-align: center; /* Alineado al centro para que el padding funcione simétrico */
+    height: {{ section.settings.card_height | default: 420 }}px;
+    flex-shrink: 0;
+    position: relative;
+    /* Cálculo exacto del ancho basado en la configuración visible */
+    width: calc((100% - (var(--snc-gap) * (var(--snc-visible) - 1))) / var(--snc-visible));
+  }
+
+  /* Ajustes de la tarjeta dentro del carrusel para respetar la altura del slide */
+  .section--snc-product-carousel .snc-plp--product-card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .section--snc-product-carousel .snc-plp--product-image-wrapper {
+    height: 100%;
+    flex: 1 1 auto;
+  }
+
+  /* Navegación */
+  .snc-carousel__nav {
+    position: absolute;
+    top: 55%;
+    transform: translateY(-50%);
+    left: 2%;
+    right: 2%;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .snc-carousel__arrow {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .snc-carousel__arrow:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+  }
+
+  .snc-carousel__arrow svg {
+    width: 18px;
+    height: 18px;
+    fill: #2A4432;
+  }
+
+  .snc-carousel__dots {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 32px;
+    padding: 0 20px;
+    flex-wrap: wrap;
+  }
+
+  .snc-carousel__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #d8d8d8;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    padding: 0;
+  }
+
+  .snc-carousel__dot.is-active {
+    background: #2A4432;
+    transform: scale(1.3);
+  }
+
+  @media (max-width: 768px) {
+    .snc-carousel__title { font-size: 32px; }
+    .snc-carousel__track {
+      --snc-visible: {{ visible_mobile }};
+      --snc-gap: 16px;
+      padding: 0 40px; /* Padding fijo en móvil para ver lados */
+    }
+    .snc-carousel__nav { display: none; }
+  }
+
+  .snc-carousel__title-link {
+    text-decoration: none;
+    color: inherit;
+  }
+  .snc-carousel__title-link:hover {
+    opacity: 0.7;
+  }
+</style>
+
+<div class="snc-product-carousel-wrapper">
+  <div class="snc-carousel" 
+      data-section-id="{{ section.id }}"
+      data-visible-desktop="{{ visible_desktop }}"
+      data-visible-mobile="{{ visible_mobile }}">
+      
+    <div class="snc-carousel__inner">
+      <div class="snc-carousel__header">
+        {%- if subtitle != blank -%}
+          <div class="snc-carousel__subtitle">{{ subtitle | escape }}</div>
+        {%- endif -%}
+        {%- if title != blank -%}
+          {%- if collection != blank -%}
+            <a href="{{ collection.url }}" class="snc-carousel__title-link">
+              <h2 class="snc-carousel__title">{{ title | escape }}</h2>
+            </a>
+          {%- else -%}
+            <h2 class="snc-carousel__title">{{ title | escape }}</h2>
+          {%- endif -%}
+        {%- endif -%}
+      </div>
+
+      <div class="snc-carousel__track" data-track role="region" aria-label="{{ title | escape }} - Carrusel de productos" tabindex="0">
+        {%- assign manual_products = '' -%}
+        {%- if section.blocks.size > 0 -%}
+          {%- assign manual_products = section.blocks | map: 'settings' | map: 'product' -%}
+        {%- endif -%}
+
+        {%- comment -%} GENERACIÓN DE PRODUCTOS {%- endcomment -%}
+        {%- if source_type == 'manual' and manual_products != blank -%}
+          {%- for b in section.blocks limit: limit -%}
+              <div class="snc-carousel__slide" data-index="{{ forloop.index0 }}">
+                {% render 'snc-plp-product-card', product: b.settings.product %}
+                <script type="application/json" data-product-json>
+                  {
+                    "id": {{ b.settings.product.id }},
+                    "options": {{ b.settings.product.options | json }},
+                    "variants": [
+                      {%- for variant in b.settings.product.variants -%}
+                        {
+                          "id": {{ variant.id }},
+                          "options": {{ variant.options | json }},
+                          "image": {% if variant.featured_image %}{{ variant.featured_image | image_url: width: 600 | json }}{% else %}null{% endif %},
+                          "available": {{ variant.available }}
+                        }{% unless forloop.last %},{% endunless %}
+                      {%- endfor -%}
+                  ],
+                  "images": [
+                    {%- for image in b.settings.product.images -%}
+                      {{ image | image_url: width: 600 | json }}{% unless forloop.last %},{% endunless %}
+                    {%- endfor -%}
+                    ]
+                  }
+                </script>
+              </div>
+          {%- endfor -%}
+        {%- elsif source_type == 'collection' and collection != blank -%}
+          {%- assign sorted_products = collection.products -%}
+          {%- case sort_by -%}
+            {%- when 'price-ascending' -%} {%- assign sorted_products = collection.products | sort: 'price' -%}
+            {%- when 'price-descending' -%} {%- assign sorted_products = collection.products | sort: 'price' | reverse -%}
+            {%- when 'created-descending' -%} {%- assign sorted_products = collection.products | sort: 'created_at' | reverse -%}
+          {%- endcase -%}
+          
+          {%- for product in sorted_products limit: limit -%}
+            <div class="snc-carousel__slide" data-index="{{ forloop.index0 }}">
+              {% render 'snc-plp-product-card', product: product %}
+              <script type="application/json" data-product-json>
+                {
+                  "id": {{ product.id }},
+                  "options": {{ product.options | json }},
+                  "variants": [
+                    {%- for variant in product.variants -%}
+                      {
+                        "id": {{ variant.id }},
+                        "options": {{ variant.options | json }},
+                        "image": {% if variant.featured_image %}{{ variant.featured_image | image_url: width: 600 | json }}{% else %}null{% endif %},
+                        "available": {{ variant.available }}
+                      }{% unless forloop.last %},{% endunless %}
+                    {%- endfor -%}
+                  ],
+                  "images": [
+                    {%- for image in product.images -%}
+                      {{ image | image_url: width: 600 | json }}{% unless forloop.last %},{% endunless %}
+                    {%- endfor -%}
+                  ]
+                }
+              </script>
+            </div>
+          {%- endfor -%}
+        {%- else -%}
+          {%- for i in (1..6) -%}
+            <div class="snc-carousel__slide" data-index="{{ forloop.index0 }}">
+              {% render 'snc-plp-product-card' %}
+            </div>
+          {%- endfor -%}
+        {%- endif -%}
+      </div>
+
+      <div class="snc-carousel__nav">
+        <button class="snc-carousel__arrow" type="button" data-prev aria-label="Productos anteriores" aria-controls="carousel-{{ section.id }}">
+          <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button class="snc-carousel__arrow" type="button" data-next aria-label="Productos siguientes" aria-controls="carousel-{{ section.id }}">
+          <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+      <div class="snc-carousel__dots" data-dots role="tablist" aria-label="Navegación del carrusel"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const container = document.querySelector('.snc-carousel[data-section-id="{{ section.id }}"]');
+  initSncCarousel(container);
+});
+
+document.addEventListener('shopify:section:load', (event) => {
+  const container = event.target.querySelector?.('.snc-carousel[data-section-id="{{ section.id }}"]');
+  initSncCarousel(container);
+});
+
+function initSncCarousel(container) {
+  if (!container || container.dataset.sncCarouselInit === 'true') return;
+  container.dataset.sncCarouselInit = 'true';
+
+  const track = container.querySelector('[data-track]');
+  const prevBtn = container.querySelector('[data-prev]');
+  const nextBtn = container.querySelector('[data-next]');
+  const dotsContainer = container.querySelector('[data-dots]');
+  
+  if (!track) return;
+  
+  let originalSlides = Array.from(track.querySelectorAll('.snc-carousel__slide'));
+  const totalOriginals = originalSlides.length;
+
+  if (totalOriginals === 0) return;
+  
+  const config = {
+    desktop: parseInt(container.dataset.visibleDesktop, 10) || 3,
+    mobile: parseInt(container.dataset.visibleMobile, 10) || 1
+  };
+  
+  // Si hay muy pocos productos, ocultamos navegación y evitamos lógica infinita
+  if (totalOriginals < config.desktop + 1) {
+    if (prevBtn) prevBtn.style.display = 'none';
+    if (nextBtn) nextBtn.style.display = 'none';
+    if (dotsContainer) dotsContainer.style.display = 'none';
+    track.style.justifyContent = 'center';
+    return; 
+  }
+
+  const clonesCount = config.desktop + 2; 
+
+  const clonesStart = originalSlides.slice(-clonesCount).map(s => {
+    const clone = s.cloneNode(true);
+    clone.classList.add('is-clone');
+    return clone;
+  });
+
+  const clonesEnd = originalSlides.slice(0, clonesCount).map(s => {
+    const clone = s.cloneNode(true);
+    clone.classList.add('is-clone');
+    return clone;
+  });
+
+  clonesStart.reverse().forEach(clone => track.prepend(clone));
+  clonesEnd.forEach(clone => track.append(clone));
+
+  let allSlides = Array.from(track.children);
+  let currentIndex = clonesCount;
+
+  const getMetrics = () => {
+    const slide = allSlides[0];
+    const width = slide.getBoundingClientRect().width;
+    const style = window.getComputedStyle(track);
+    const gapValue = parseFloat(style.columnGap || style.gap || 0) || 0;
+    return { width, gap: gapValue };
+  };
+
+  const jumpToSlide = (index, smooth = true) => {
+    const { width, gap } = getMetrics();
+    const offset = index * (width + gap);
+    
+    track.scrollTo({
+      left: offset,
+      behavior: smooth ? 'smooth' : 'auto'
+    });
+    
+    currentIndex = index;
+    updateDots();
+  };
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      jumpToSlide(currentIndex, false);
+    });
+  });
+
+  const updateDots = () => {
+    if (!dotsContainer) return;
+
+    let realIndex = (currentIndex - clonesCount) % totalOriginals;
+    if (realIndex < 0) realIndex = totalOriginals + realIndex;
+
+    const itemsPerGroup = window.innerWidth > 768 ? config.desktop : config.mobile;
+    const activeDotIndex = Math.floor(realIndex / itemsPerGroup);
+
+    const dots = dotsContainer.querySelectorAll('.snc-carousel__dot');
+    dots.forEach((dot, idx) => {
+      dot.classList.toggle('is-active', idx === activeDotIndex);
+    });
+  };
+
+  const buildDots = () => {
+    if (!dotsContainer) return;
+
+    dotsContainer.innerHTML = '';
+    const itemsPerGroup = window.innerWidth > 768 ? config.desktop : config.mobile;
+    const totalDots = Math.ceil(totalOriginals / itemsPerGroup);
+
+    if (totalDots <= 1) return;
+
+    for (let i = 0; i < totalDots; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'snc-carousel__dot';
+      btn.onclick = () => {
+        const targetRealIndex = i * itemsPerGroup;
+        jumpToSlide(clonesCount + targetRealIndex, true);
+      };
+      dotsContainer.appendChild(btn);
+    }
+    updateDots();
+  };
+
+  let scrollTimeout;
+  
+  track.addEventListener('scroll', () => {
+    clearTimeout(scrollTimeout);
+    scrollTimeout = setTimeout(() => {
+      const { width, gap } = getMetrics();
+      const scrollLeft = track.scrollLeft;
+      const index = Math.round(scrollLeft / (width + gap));
+      
+      currentIndex = index;
+      
+      if (currentIndex < clonesCount) {
+        const newIndex = currentIndex + totalOriginals;
+        jumpToSlide(newIndex, false);
+      } 
+      else if (currentIndex >= clonesCount + totalOriginals) {
+        const newIndex = currentIndex - totalOriginals;
+        jumpToSlide(newIndex, false);
+      } else {
+        updateDots();
+      }
+    }, 60);
+  });
+
+  const move = (dir) => {
+    const itemsToScroll = window.innerWidth > 768 ? config.desktop : config.mobile;
+    const nextIndex = currentIndex + (dir * itemsToScroll);
+    jumpToSlide(nextIndex, true);
+  };
+
+  if (prevBtn) prevBtn.addEventListener('click', () => move(-1));
+  if (nextBtn) nextBtn.addEventListener('click', () => move(1));
+
+  window.addEventListener('resize', () => {
+    buildDots();
+    jumpToSlide(currentIndex, false);
+  });
+
+  buildDots();
+  
+  // Inicializar funcionalidad de favoritos (Wishlist)
+  initWishlist(container);
+  
+  // Inicializar funcionalidad de agregar al carrito (replicado de snc-plp)
+  attachProductCardListeners(container);
+}
+
+// Funciones auxiliares para el carrito (replicadas de snc-plp.liquid)
+function updateCartCount() {
+  const xhr = new XMLHttpRequest();
+  xhr.open('GET', '/cart.js', true);
+  xhr.setRequestHeader('Accept', 'application/json');
+  
+  xhr.onload = function() {
+    if (xhr.status >= 200 && xhr.status < 300) {
+      try {
+        const cartData = JSON.parse(xhr.responseText);
+        const itemCount = cartData.item_count;
+        
+        // Buscar los botones del carrito (contenedores del contador)
+        const cartButtons = document.querySelectorAll('.custom-header--cart-button, .custom-header--icon-button[aria-label*="carrito"], .custom-header--icon-button[aria-label*="Carrito"]');
+        
+        cartButtons.forEach(function(btn) {
+          let countEl = btn.querySelector('.custom-header--cart-count');
+          
+          if (itemCount > 0) {
+            if (!countEl) {
+              // Crear el elemento contador si no existe
+              countEl = document.createElement('span');
+              countEl.className = 'custom-header--cart-count';
+              countEl.style.cssText = 'position:absolute;top:-5px;right:-5px;background:#2A4432;color:white;border-radius:50%;width:18px;height:18px;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:bold;';
+              btn.style.position = 'relative';
+              btn.appendChild(countEl);
+            }
+            countEl.textContent = itemCount;
+            countEl.style.display = 'flex';
+            countEl.classList.remove('is-bumping');
+            void countEl.offsetWidth;
+            countEl.classList.add('is-bumping');
+          } else if (countEl) {
+            countEl.style.display = 'none';
+          }
+        });
+        
+        // También actualizar contadores existentes
+        document.querySelectorAll('.custom-header--cart-count').forEach(function(countEl) {
+          if (itemCount > 0) {
+            countEl.textContent = itemCount;
+            countEl.style.display = 'flex';
+            countEl.classList.remove('is-bumping');
+            void countEl.offsetWidth;
+            countEl.classList.add('is-bumping');
+          } else {
+            countEl.style.display = 'none';
+          }
+        });
+        
+        // Actualizar el contenido del side cart si la función existe
+        if (typeof window.updateSideCart === 'function') {
+          window.updateSideCart();
+        }
+        
+      } catch(e) {}
+    }
+  };
+  
+  xhr.send();
+}
+
+function attachProductCardListeners(section) {
+      const productCards = section.querySelectorAll('.snc-plp--product-card');
+      
+      // SVG del check para mostrar éxito (blanco para contraste con fondo verde)
+      const checkSVG = `<svg class="snc-plp--check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+      
+      // Protección: prevenir que clicks en el container propaguen a elementos padre (links)
+      section.querySelectorAll('.snc-plp--add-container').forEach(function(container) {
+        container.addEventListener('click', function(e) {
+          // NO usar stopImmediatePropagation aquí para permitir que los botones funcionen
+          // Solo prevenir el default para evitar navegación a links
+          e.preventDefault();
+        }, { capture: false }); // bubble phase, no capture
+      });
+      
+      // Helper para obtener color hex
+      function getColorHex(name) {
+        if (!name) return '#CCCCCC';
+        name = name.toLowerCase();
+        if (name.includes('negro') || name.includes('black')) return '#000000';
+        if (name.includes('blanco') || name.includes('white')) return '#FFFFFF';
+        if (name.includes('rojo') || name.includes('red')) return '#DB0A0A';
+        if (name.includes('verde') || name.includes('green')) return '#20451B';
+        if (name.includes('azul') || name.includes('blue')) return '#2DB1D9';
+        if (name.includes('beige') || name.includes('nude')) return '#F5F5DC';
+        if (name.includes('café') || name.includes('cafe') || name.includes('brown')) return '#8B4513';
+        if (name.includes('gris') || name.includes('gray')) return '#808080';
+        if (name.includes('morado') || name.includes('purple')) return '#800080';
+        if (name.includes('naranja') || name.includes('orange')) return '#FF8C00';
+        if (name.includes('rosa') || name.includes('pink')) return '#F192F4';
+        if (name.includes('amarillo') || name.includes('yellow')) return '#E9E70F';
+        if (name.includes('olivo')) return '#829F7C';
+        if (name.includes('miel')) return '#EB7C1D';
+        if (name.includes('plateado') || name.includes('silver')) return '#9E9A9A';
+        return '#CCCCCC';
+      }
+
+      // Función para mostrar feedback visual (colapsar tallas + mostrar check)
+      function showAddedFeedback(card) {
+        try {
+          const button = card.querySelector('.snc-plp--add-button');
+          const sizesInline = card.querySelector('.snc-plp--sizes-inline');
+          const addContainer = card.querySelector('.snc-plp--add-container');
+          
+          // Colapsar las tallas inmediatamente
+          if (sizesInline) {
+            sizesInline.style.maxWidth = '0';
+            sizesInline.style.padding = '0';
+            sizesInline.style.opacity = '0';
+          }
+          if (addContainer) {
+            addContainer.classList.remove('is-open');
+          }
+          
+          // Cambiar el + por un check
+          if (button) {
+            const plusIcon = button.querySelector('.snc-plp--plus-icon');
+            if (plusIcon) {
+              plusIcon.style.display = 'none';
+            }
+            button.insertAdjacentHTML('beforeend', checkSVG);
+            button.style.backgroundColor = '#2A4432';
+          }
+          
+          if (addContainer) {
+            addContainer.classList.add('is-success');
+          }
+          
+          setTimeout(() => {
+            try {
+              if (button) {
+                const checkIcon = button.querySelector('.snc-plp--check-icon');
+                if (checkIcon) checkIcon.remove();
+                const plusIcon = button.querySelector('.snc-plp--plus-icon');
+                if (plusIcon) plusIcon.style.display = '';
+                button.style.backgroundColor = '';
+              }
+              if (sizesInline) {
+                sizesInline.style.maxWidth = '';
+                sizesInline.style.padding = '';
+                sizesInline.style.opacity = '';
+              }
+              if (addContainer) {
+                addContainer.classList.remove('is-success');
+                addContainer.classList.remove('is-open');
+              }
+            } catch (e) {}
+          }, 2000);
+          
+        } catch (error) {}
+      }
+
+      function updateCartIndicators() {
+        if (typeof updateCartCount === 'function') {
+          updateCartCount();
+        } else if (typeof window.updateSideCart === 'function') {
+          window.updateSideCart();
+        }
+      }
+      
+      // Función para agregar al carrito usando XMLHttpRequest para evitar interceptación de UpCart
+      function addToCart(variantId, card, buttonEl) {
+        if (!variantId || variantId === 'null' || variantId === 'undefined') {
+          return;
+        }
+        
+        const numericVariantId = parseInt(variantId, 10);
+        if (isNaN(numericVariantId)) {
+          return;
+        }
+        
+        // Deshabilitar temporalmente
+        if (buttonEl) {
+          buttonEl.disabled = true;
+          buttonEl.style.opacity = '0.5';
+        }
+        
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/cart/add.js', true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.setRequestHeader('Accept', 'application/json');
+        
+        xhr.onload = function() {
+          showAddedFeedback(card);
+          // Actualizar contador del carrito
+          setTimeout(function() {
+            updateCartIndicators();
+          }, 300);
+          
+          if (buttonEl) {
+            buttonEl.disabled = false;
+            buttonEl.style.opacity = '';
+          }
+        };
+        
+        xhr.onerror = function() {
+          showAddedFeedback(card);
+          if (buttonEl) {
+            buttonEl.disabled = false;
+            buttonEl.style.opacity = '';
+          }
+        };
+        
+        xhr.send(JSON.stringify({ items: [{ id: numericVariantId, quantity: 1 }] }));
+      }
+      
+      productCards.forEach(function(card) {
+        const addButton = card.querySelector('.snc-plp--add-button');
+        const addContainer = card.querySelector('.snc-plp--add-container');
+        const sizesInline = card.querySelector('.snc-plp--sizes-inline');
+        
+        if (!sizesInline) return;
+        
+        // Leer qué opciones están ya renderizadas en Liquid
+        const hasColors = sizesInline.dataset.hasColors === 'true';
+        const hasSizes = sizesInline.dataset.hasSizes === 'true';
+        const colorOptionPosition = addButton ? parseInt(addButton.dataset.colorOptionPosition) : null;
+        const sizeOptionPosition = addButton ? parseInt(addButton.dataset.sizeOptionPosition) : null;
+        
+        // Intentar obtener datos del producto (JSON inyectado) solo para imágenes y variantes
+        let productData = null;
+        if (card.nextElementSibling && card.nextElementSibling.tagName === 'SCRIPT' && card.nextElementSibling.hasAttribute('data-product-json')) {
+           try { productData = JSON.parse(card.nextElementSibling.textContent); } catch(e){}
+        }
+
+        if (!productData || !productData.variants || productData.variants.length === 0) {
+          // Verificar si hay opciones renderizadas en el HTML
+          const existingOptions = sizesInline.querySelectorAll('.snc-plp--size-option, .snc-plp--color-option');
+          if (existingOptions.length === 0) {
+            // Si no hay opciones renderizadas y no hay datos, mostrar "Agotado"
+            sizesInline.innerHTML = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+            if (addButton) {
+              addButton.disabled = true;
+              addButton.style.opacity = '0.4';
+              addButton.style.cursor = 'not-allowed';
+            }
+          }
+          // Si hay opciones renderizadas, continuar (no retornar)
+          if (existingOptions.length === 0) return;
+        }
+
+        // Obtener índices de opciones del JSON (si está disponible) para buscar variantes
+        let colorIndex = -1;
+        let sizeIndex = -1;
+        if (productData && productData.options) {
+          const options = productData.options.map(o => o.toLowerCase());
+          colorIndex = options.findIndex(o => /color|colour|colores|cor|couleur|tono|diseño|modelo|material|acabado/i.test(o));
+          sizeIndex = options.findIndex(o => /talla|size|tamaño|pointure|numero|número|num|medida|cm/i.test(o));
+        }
+        
+        // Función para restaurar vista de colores
+        function showColors() {
+          const colorBtns = sizesInline.querySelectorAll('.snc-plp--color-option');
+          const sizeBtns = sizesInline.querySelectorAll('.snc-plp--size-option[data-type="size"]');
+          // Limpiar mensaje "Agotado" si existe
+          const oosMsg = sizesInline.querySelector('span[style*="color: #999"]');
+          if (oosMsg) oosMsg.remove();
+          colorBtns.forEach(b => b.style.display = '');
+          sizeBtns.forEach(b => b.remove()); // Eliminar tallas renderizadas dinámicamente
+        }
+        
+        // Función para renderizar tallas cuando se selecciona un color
+        function renderColors() {
+          // Agrupar TODAS las variantes por color (disponibles y no disponibles)
+          const colorMap = new Map();
+          
+          // Verificar si hay variantes con colores
+          if (colorIndex > -1 && productData.variants && productData.variants.length > 0) {
+            productData.variants.forEach(v => {
+              const colorName = v.options[colorIndex];
+              if (colorName) {
+                if (!colorMap.has(colorName)) {
+                  colorMap.set(colorName, { name: colorName, image: v.image, variantId: v.id, available: v.available });
+                } else {
+                  // Si encontramos una variante disponible para este color, marcamos el color como disponible
+                  const current = colorMap.get(colorName);
+                  if (v.available) current.available = true;
+                  if (v.available && v.image) current.image = v.image; // Preferir imagen de variante disponible
+                  // También mantener la imagen si no hay otra
+                  if (!current.image && v.image) current.image = v.image;
+                }
+              }
+            });
+          }
+          
+          const colors = Array.from(colorMap.values());
+          
+          // Verificar si hay variantes disponibles
+          const hasAvailableVariants = productData.variants && productData.variants.some(v => v.available);
+          const hasNoColors = colors.length === 0;
+
+          let html = '';
+          
+          // Si no hay colores y no hay variantes disponibles, mostrar "Agotado"
+          if (hasNoColors && !hasAvailableVariants) {
+            html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+          } else if (hasNoColors && hasAvailableVariants) {
+            // Si no hay colores pero hay variantes disponibles, no mostrar nada especial
+            html = '';
+          } else {
+            // Mostrar todos los colores
+            colors.forEach(c => {
+              let backgroundStyle = '';
+              const parts = c.name.split(/\s*(?:-|\/| y )\s*/i).filter(p => p && p.trim());
+              if (parts.length >= 2) {
+                 const c1 = getColorHex(parts[0]);
+                 const c2 = getColorHex(parts[1]);
+                 if (c1 !== '#CCCCCC' && c2 !== '#CCCCCC') {
+                    backgroundStyle = `background: linear-gradient(90deg, ${c1} 0 50%, ${c2} 50% 100%);`;
+                 } else {
+                    backgroundStyle = `background-color: ${getColorHex(c.name)};`;
+                 }
+              } else {
+                 backgroundStyle = `background-color: ${getColorHex(c.name)};`;
+              }
+
+              // Estilos para agotado
+              const oosStyle = !c.available ? 'opacity: 0.4; position: relative; cursor: not-allowed;' : '';
+              const oosOverlay = !c.available ? '<div style="position:absolute;top:0;left:0;width:100%;height:100%;background:linear-gradient(to top right, transparent 45%, #555 45%, #555 55%, transparent 55%);"></div>' : '';
+
+              html += `<button class="snc-plp--size-option snc-plp--color-option" 
+                      data-type="color"
+                      data-value="${c.name.replace(/"/g, '&quot;')}"
+                      data-image="${c.image || ''}"
+                      data-available="${c.available}"
+                      title="${c.name}${!c.available ? ' (Agotado)' : ''}"
+                      ${!c.available ? 'disabled' : ''}
+                      style="width: 24px; height: 24px; min-width: 24px; padding: 0; border-radius: 50%; ${backgroundStyle} border: 1px solid #e5e5e5; margin: 0 4px; ${oosStyle}">
+                      ${oosOverlay}
+              </button>`;
+            });
+          }
+          
+          if (sizesInline) {
+            sizesInline.innerHTML = html;
+            
+            sizesInline.querySelectorAll('[data-type="color"]').forEach(btn => {
+              btn.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                // No hacer nada si está deshabilitado
+                if (btn.disabled || btn.dataset.available === 'false') {
+                  return;
+                }
+                
+                const color = btn.dataset.value;
+                const image = btn.dataset.image;
+
+                // Actualizar imágenes (Principal y Hover)
+                if (image && image !== 'null') {
+                  const mainImg = card.querySelector('.snc-plp--product-main-image');
+                  const hoverImg = card.querySelector('.snc-plp--product-hover-image');
+                  
+                  let secondaryImage = image;
+                  if (productData.images && Array.isArray(productData.images)) {
+                    const idx = productData.images.indexOf(image);
+                    if (idx !== -1 && idx + 1 < productData.images.length) {
+                      secondaryImage = productData.images[idx + 1];
+                    }
+                  }
+
+                  if (mainImg) {
+                    mainImg.src = image;
+                    mainImg.removeAttribute('srcset');
+                  }
+                  if (hoverImg) {
+                    hoverImg.src = secondaryImage;
+                    hoverImg.removeAttribute('srcset');
+                  }
+                }
+
+                // Si hay tallas, mostrar tallas para este color
+                if (sizeIndex > -1) {
+                  renderSizes(color);
+                } else {
+                  // Si solo es color, agregar al carrito
+                  const variant = productData.variants.find(v => v.options[colorIndex] === color && v.available);
+                  if (variant) addToCart(variant.id, card, btn);
+                }
+              };
+            });
+          }
+        }
+
+        // Función para renderizar tallas (Paso 2)
+        function renderSizes(selectedColor) {
+          // Limpiar tallas anteriores y mensajes
+          const oldSizes = sizesInline.querySelectorAll('.snc-plp--size-option[data-type="size"]');
+          const oosMsg = sizesInline.querySelector('span[style*="color: #999"]');
+          oldSizes.forEach(b => b.remove());
+          if (oosMsg) oosMsg.remove();
+          
+          // Ocultar colores
+          const colorBtns = sizesInline.querySelectorAll('.snc-plp--color-option');
+          colorBtns.forEach(b => b.style.display = 'none');
+          
+          // Obtener TODAS las tallas para este color (disponibles y no disponibles)
+          const sizeMap = new Map();
+          
+          if (productData && productData.variants) {
+            productData.variants
+              .filter(v => {
+                if (colorIndex < 0) return true;
+                const vColor = v.options[colorIndex];
+                return vColor === selectedColor;
+              })
+              .forEach(v => {
+                const sizeValue = sizeIndex >= 0 ? v.options[sizeIndex] : null;
+                if (sizeValue) {
+                  // Si ya existe, mantener el ID disponible si hay uno, sino usar el actual
+                  if (!sizeMap.has(sizeValue)) {
+                    sizeMap.set(sizeValue, { size: sizeValue, id: v.id, available: v.available });
+                  } else {
+                    const current = sizeMap.get(sizeValue);
+                    // Si encontramos una disponible, actualizar
+                    if (v.available) {
+                      current.id = v.id;
+                      current.available = true;
+                    }
+                  }
+                }
+              });
+          }
+          
+          const sizes = Array.from(sizeMap.values());
+          const hasAvailableSizes = sizes.some(s => s.available);
+          
+          let html = '';
+          
+          // Si no hay tallas disponibles, mostrar "Agotado"
+          if (sizes.length === 0) {
+            html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+          } else if (!hasAvailableSizes) {
+            // Si hay tallas pero ninguna disponible, mostrar todas deshabilitadas y mensaje
+            html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+            sizes.forEach(s => {
+              html += `<button class="snc-plp--size-option" data-type="size" data-variant-id="${s.id}" data-available="${s.available}" disabled style="opacity: 0.4; cursor: not-allowed;">${s.size}</button>`;
+            });
+          } else {
+            // Mostrar todas las tallas, marcando las agotadas
+            sizes.forEach(s => {
+              const disabledStyle = !s.available ? 'opacity: 0.4; cursor: not-allowed;' : '';
+              html += `<button class="snc-plp--size-option" data-type="size" data-variant-id="${s.id}" data-available="${s.available}" ${!s.available ? 'disabled' : ''} style="${disabledStyle}">${s.size}</button>`;
+            });
+          }
+          
+          if (sizesInline && html) {
+            // Insertar las tallas después de los colores ocultos
+            sizesInline.insertAdjacentHTML('beforeend', html);
+            
+            sizesInline.querySelectorAll('.snc-plp--size-option[data-type="size"]').forEach(btn => {
+              btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                // No hacer nada si está deshabilitado
+                if (this.disabled || this.dataset.available === 'false') {
+                  return;
+                }
+                
+                if (!this.hasAttribute('disabled')) {
+                  addToCart(this.dataset.variantId, card, this);
+                }
+              });
+            });
+          }
+        }
+
+        // Lógica Principal: Manejar clicks en opciones YA renderizadas desde Liquid
+        const existingColorButtons = sizesInline.querySelectorAll('.snc-plp--color-option');
+        const existingSizeButtons = sizesInline.querySelectorAll('.snc-plp--size-option[data-type="size"]');
+        
+        if (hasColors && existingColorButtons.length > 0) {
+          // Caso 1: Tiene Colores renderizados desde Liquid
+          existingColorButtons.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              
+              if (this.disabled || this.dataset.available === 'false') return;
+              
+              const colorValue = this.dataset.colorValue;
+              const colorImage = this.dataset.colorImage;
+              
+              // Actualizar imágenes si hay
+              if (colorImage && colorImage !== 'null') {
+                const mainImg = card.querySelector('.snc-plp--product-main-image');
+                const hoverImg = card.querySelector('.snc-plp--product-hover-image');
+
+                let secondaryImage = colorImage;
+                if (productData && Array.isArray(productData.images)) {
+                  const idx = productData.images.indexOf(colorImage);
+                  if (idx !== -1 && idx + 1 < productData.images.length) {
+                    secondaryImage = productData.images[idx + 1];
+                  }
+                }
+
+                if (mainImg) {
+                  mainImg.src = colorImage;
+                  mainImg.removeAttribute('srcset');
+                }
+                if (hoverImg) {
+                  hoverImg.src = secondaryImage;
+                  hoverImg.removeAttribute('srcset');
+                }
+              }
+              
+              // Si tiene tallas, mostrar tallas para este color
+              if (hasSizes && productData && sizeIndex > -1 && colorIndex > -1) {
+                renderSizes(colorValue);
+              } else {
+                // Solo color, agregar al carrito directamente
+                const variantId = this.dataset.variantId;
+                if (variantId && this.dataset.available === 'true') {
+                  addToCart(variantId, card, this);
+                }
+              }
+            });
+          });
+          
+          // Resetear a colores al salir del mouse (si tiene tallas)
+          if (hasSizes && addContainer) {
+            addContainer.addEventListener('mouseleave', () => {
+              setTimeout(() => {
+                if (!addContainer.matches(':hover')) {
+                  showColors();
+                }
+              }, 300);
+            });
+          }
+        } else if (hasColors) {
+          // Si debería tener colores pero no están renderizados, usar renderColors
+          if (productData && colorIndex > -1) {
+            renderColors();
+          }
+
+        } else if (hasSizes && existingSizeButtons.length > 0) {
+          // Caso 2: Solo Tallas renderizadas desde Liquid
+          existingSizeButtons.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              
+              if (this.disabled || this.dataset.available === 'false') return;
+              
+              const variantId = this.dataset.variantId;
+              if (variantId) {
+                addToCart(variantId, card, this);
+              }
+            });
+          });
+        } else if (sizeIndex > -1) {
+          // Caso 2b: Solo Tallas (necesita renderizado desde JSON)
+          // Obtener TODAS las tallas (disponibles y no disponibles)
+          const sizeMap = new Map();
+          
+          productData.variants.forEach(v => {
+            const sizeValue = v.options[sizeIndex];
+            if (sizeValue) {
+              if (!sizeMap.has(sizeValue)) {
+                sizeMap.set(sizeValue, { size: sizeValue, id: v.id, available: v.available });
+              } else {
+                const current = sizeMap.get(sizeValue);
+                // Si encontramos una disponible, actualizar
+                if (v.available) {
+                  current.id = v.id;
+                  current.available = true;
+                }
+              }
+            }
+          });
+          
+          const sizes = Array.from(sizeMap.values());
+          const hasAvailableSizes = sizes.some(s => s.available);
+          
+          let html = '';
+          
+          // Si no hay tallas disponibles, mostrar "Agotado"
+          if (sizes.length === 0) {
+            html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+          } else if (!hasAvailableSizes) {
+            // Si hay tallas pero ninguna disponible, mostrar todas deshabilitadas y mensaje
+            html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+            sizes.forEach(s => {
+              html += `<button class="snc-plp--size-option" data-variant-id="${s.id}" disabled style="opacity: 0.4; cursor: not-allowed;">${s.size}</button>`;
+            });
+          } else {
+            // Mostrar todas las tallas, marcando las agotadas
+            sizes.forEach(s => {
+              const disabledStyle = !s.available ? 'opacity: 0.4; cursor: not-allowed;' : '';
+              html += `<button class="snc-plp--size-option" data-variant-id="${s.id}" data-available="${s.available}" ${!s.available ? 'disabled' : ''} style="${disabledStyle}">${s.size}</button>`;
+            });
+          }
+          
+          if (sizesInline) {
+            sizesInline.innerHTML = html;
+            sizesInline.querySelectorAll('.snc-plp--size-option').forEach(btn => {
+              btn.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                // No hacer nada si está deshabilitado
+                if (btn.disabled || btn.dataset.available === 'false') {
+                  return;
+                }
+                
+                if (!btn.hasAttribute('disabled')) {
+                  addToCart(btn.dataset.variantId, card, btn);
+                }
+              };
+            });
+          }
+        } else {
+          // Caso 3: Variante única o sin opciones detectadas
+          card.classList.add('snc-plp--single-variant');
+          
+          // Verificar si hay variantes disponibles
+          const hasAvailableVariants = productData.variants && productData.variants.some(v => v.available);
+          
+          // Si hay variantes pero ninguna disponible, mostrar todas las variantes deshabilitadas
+          if (productData.variants && productData.variants.length > 0 && !hasAvailableVariants && sizesInline) {
+            let html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+            // Mostrar todas las variantes como deshabilitadas
+            productData.variants.forEach((v, idx) => {
+              const label = v.title || `Variante ${idx + 1}`;
+              html += `<button class="snc-plp--size-option" data-variant-id="${v.id}" disabled style="opacity: 0.4; cursor: not-allowed;">${label}</button>`;
+            });
+            sizesInline.innerHTML = html;
+            if (addButton) {
+              addButton.disabled = true;
+              addButton.style.opacity = '0.4';
+              addButton.style.cursor = 'not-allowed';
+            }
+          } else if (addButton) {
+            if (!hasAvailableVariants && sizesInline) {
+              // Si no hay variantes disponibles, mostrar "Agotado"
+              sizesInline.innerHTML = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+              addButton.disabled = true;
+              addButton.style.opacity = '0.4';
+              addButton.style.cursor = 'not-allowed';
+            } else {
+              addButton.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const v = productData.variants.find(v => v.available);
+                if (v) addToCart(v.id, card, addButton);
+              };
+            }
+          }
+        }
+
+        // Asegurar que al hacer hover siempre se muestre algo
+        if (addContainer && sizesInline) {
+          addContainer.addEventListener('mouseenter', function() {
+            // Asegurar que el contenido esté inicializado cuando se hace hover
+            if (sizesInline.innerHTML.trim() === '') {
+              if (colorIndex > -1) {
+                renderColors();
+              } else if (sizeIndex > -1) {
+                // Ya se inicializó en el caso 2
+              } else {
+                // Caso 3: inicializar variantes únicas
+                const hasAvailableVariants = productData.variants && productData.variants.some(v => v.available);
+                if (!hasAvailableVariants && productData.variants && productData.variants.length > 0) {
+                  let html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+                  productData.variants.forEach((v, idx) => {
+                    const label = v.title || `Variante ${idx + 1}`;
+                    html += `<button class="snc-plp--size-option" data-variant-id="${v.id}" disabled style="opacity: 0.4; cursor: not-allowed;">${label}</button>`;
+                  });
+                  sizesInline.innerHTML = html;
+                }
+              }
+            }
+          });
+        }
+
+        // Manejo del botón + (Expandir/Colapsar)
+        if (addButton && (colorIndex > -1 || sizeIndex > -1)) {
+          addButton.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (addContainer && sizesInline) {
+              const nowOpen = !addContainer.classList.contains('is-open');
+              addContainer.classList.toggle('is-open', nowOpen);
+              if (nowOpen) {
+                const isMobile = window.matchMedia('(max-width: 767px)').matches;
+                sizesInline.style.maxWidth = isMobile ? 'calc(100% - 50px)' : '400px';
+                sizesInline.style.padding = isMobile ? '0 6px 0 12px' : '0 8px 0 16px';
+                sizesInline.style.opacity = '1';
+                // Asegurar que empezamos con colores si existen
+                if (colorIndex > -1) {
+                  renderColors();
+                } else if (sizeIndex > -1) {
+                  // Re-renderizar tallas
+                  const sizeMap = new Map();
+                  productData.variants.forEach(v => {
+                    const sizeValue = v.options[sizeIndex];
+                    if (sizeValue) {
+                      if (!sizeMap.has(sizeValue)) {
+                        sizeMap.set(sizeValue, { size: sizeValue, id: v.id, available: v.available });
+                      } else {
+                        const current = sizeMap.get(sizeValue);
+                        if (v.available) {
+                          current.id = v.id;
+                          current.available = true;
+                        }
+                      }
+                    }
+                  });
+                  const sizes = Array.from(sizeMap.values());
+                  const hasAvailableSizes = sizes.some(s => s.available);
+                  let html = '';
+                  if (sizes.length === 0) {
+                    html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+                  } else if (!hasAvailableSizes) {
+                    html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+                    sizes.forEach(s => {
+                      html += `<button class="snc-plp--size-option" data-variant-id="${s.id}" disabled style="opacity: 0.4; cursor: not-allowed;">${s.size}</button>`;
+                    });
+                  } else {
+                    sizes.forEach(s => {
+                      const disabledStyle = !s.available ? 'opacity: 0.4; cursor: not-allowed;' : '';
+                      html += `<button class="snc-plp--size-option" data-variant-id="${s.id}" data-available="${s.available}" ${!s.available ? 'disabled' : ''} style="${disabledStyle}">${s.size}</button>`;
+                    });
+                  }
+                  sizesInline.innerHTML = html;
+                  sizesInline.querySelectorAll('.snc-plp--size-option').forEach(btn => {
+                    btn.onclick = (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (btn.disabled || btn.dataset.available === 'false') return;
+                      if (!btn.hasAttribute('disabled')) {
+                        addToCart(btn.dataset.variantId, card, btn);
+                      }
+                    };
+                  });
+                }
+              } else {
+                sizesInline.style.maxWidth = '0';
+                sizesInline.style.padding = '0';
+                sizesInline.style.opacity = '0';
+              }
+            }
+            return false;
+          };
+        }
+      });
+    }
+
+
+
+function initWishlist(section) {
+  const STORAGE_KEY = 'snc_favorites';
+  const btns = section.querySelectorAll('.snc-plp--favorite-button');
+
+  function getFavorites() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveFavorites(list) {
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+
+  function updateHeaderCount(count) {
+    // Actualizar badge en header desktop
+    const wishlistLink = document.querySelector('.custom-header--wishlist');
+    if (wishlistLink) {
+    let badge = wishlistLink.querySelector('.custom-header--wishlist-count');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'custom-header--wishlist-count';
+      wishlistLink.appendChild(badge);
+    }
+    badge.textContent = count;
+    badge.style.display = count > 0 ? 'flex' : 'none';
+    badge.classList.remove('is-bumping');
+    void badge.offsetWidth;
+    badge.classList.add('is-bumping');
+    }
+    
+    // Actualizar badge en menú lateral móvil
+    const burgerWishlistBadge = document.querySelector('.custom-header--burger-wishlist-count');
+    if (burgerWishlistBadge) {
+      burgerWishlistBadge.textContent = count;
+      burgerWishlistBadge.style.display = count > 0 ? 'flex' : 'none';
+    }
+  }
+
+  function renderState() {
+    const favs = getFavorites();
+    btns.forEach(btn => {
+      const handle = btn.dataset.favoriteHandle;
+      if (handle && favs.includes(handle)) {
+        btn.classList.add('is-active');
+      } else {
+        btn.classList.remove('is-active');
+      }
+    });
+    updateHeaderCount(favs.length);
+  }
+
+  btns.forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      const handle = this.dataset.favoriteHandle;
+      if (!handle) return;
+      const favs = getFavorites();
+      const idx = favs.indexOf(handle);
+      if (idx >= 0) {
+        favs.splice(idx, 1);
+      } else {
+        favs.push(handle);
+      }
+      saveFavorites(favs);
+      renderState();
+    });
+  });
+
+  renderState();
+}
+</script>

@@ -1,0 +1,305 @@
+<style>
+  .snc-contact-form--root {
+    max-width: 759px;
+    margin: 60px auto;
+    padding: 0 20px;
+    text-align: center;
+  }
+
+  .snc-contact-form--text-content {
+    margin-bottom: 40px;
+  }
+
+  .snc-contact-form--subtitle {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    color: #2A4432;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 0 0 10px 0;
+  }
+
+  .snc-contact-form--title {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 48px;
+    color: #2A4432;
+    margin: 0 0 15px 0;
+    line-height: 1.2;
+  }
+
+  .snc-contact-form--paragraph {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 16px;
+    color: #333;
+    line-height: 1.6;
+  }
+
+  .snc-contact-form--paragraph p {
+    margin: 0;
+  }
+
+  .snc-contact-form--form-wrapper .form-errors {
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 20px;
+  }
+
+  .snc-contact-form--form-wrapper form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .snc-contact-form--field {
+    margin-bottom: 0;
+  }
+
+  .snc-contact-form--row {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 0;
+  }
+
+  .snc-contact-form--row .snc-contact-form--field {
+    flex: 1;
+    margin-bottom: 0;
+  }
+
+  .snc-contact-form--field label {
+    display: none;
+  }
+
+  .snc-contact-form--field input,
+  .snc-contact-form--field textarea {
+    width: 100%;
+    padding: 30px 25px;
+    background-color: #ffffff;
+    border-radius: 11px;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 16px;
+    box-sizing: border-box;
+    transition: border-color 0.2s ease;
+    margin: 0 !important;
+  }
+
+  .snc-contact-form--field input:focus,
+  .snc-contact-form--field textarea:focus {
+    outline: none;
+    border-color: #2A4432;
+  }
+
+  .snc-contact-form--submit {
+    text-align: right;
+    margin-top: 0;
+  }
+
+  .snc-contact-form--button {
+    background-color: #2A4432;
+    color: #ffffff;
+    border: none;
+    padding: 14px 30px;
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: opacity 0.2s ease;
+  }
+
+  .snc-contact-form--button:hover {
+    opacity: 0.85;
+  }
+
+  .snc-contact-form--separator {
+    height: 1px;
+    background-color: rgba(42, 68, 50, 0.2);
+    margin: 30px 0;
+    width: 100%;
+  }
+
+  .snc-contact-form--info-bar {
+    background-color: #ffffff;
+    border-radius: 10px;
+    padding: 36px 45px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    text-align: left;
+    gap: 20px;
+  }
+
+  .snc-contact-form--info-col {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .snc-contact-form--info-subtitle {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 16px;
+    color: #2A4432;
+    line-height: 1.2;
+  }
+
+  .snc-contact-form--info-title {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 19px;
+    color: #2A4432;
+    line-height: 1.2;
+  }
+
+  @media (max-width: 768px) {
+    .snc-contact-form--title {
+      font-size: 36px;
+    }
+    
+    .snc-contact-form--row {
+      flex-direction: column;
+    }
+    
+    .snc-contact-form--info-bar {
+      flex-direction: column;
+      padding: 20px;
+      gap: 30px;
+    }
+  }
+</style>
+
+<div class="snc-contact-form--root">
+  <div class="snc-contact-form--text-content">
+    {%- if section.settings.subtitle != blank -%}
+      <p class="snc-contact-form--subtitle">{{ section.settings.subtitle | escape }}</p>
+    {%- endif -%}
+    {%- if section.settings.title != blank -%}
+      <h2 class="snc-contact-form--title">{{ section.settings.title | escape }}</h2>
+    {%- endif -%}
+    {%- if section.settings.text != blank -%}
+      <div class="snc-contact-form--paragraph">{{ section.settings.text }}</div>
+    {%- endif -%}
+  </div>
+
+  <div class="snc-contact-form--form-wrapper">
+    {%- form 'contact' -%}
+      {%- if form.posted_successfully? -%}
+        <p class="form-success">¡Gracias por contactarnos! Te responderemos pronto.</p>
+      {%- endif -%}
+      {{ form.errors | default_errors }}
+
+      <div class="snc-contact-form--row">
+        <div class="snc-contact-form--field">
+          <label for="ContactForm-name-{{ section.id }}">Nombre</label>
+          <input type="text" id="ContactForm-name-{{ section.id }}" name="contact[name]" value="{{ form.name }}" placeholder="Nombre" required>
+        </div>
+
+        <div class="snc-contact-form--field">
+          <label for="ContactForm-email-{{ section.id }}">Email</label>
+          <input type="email" id="ContactForm-email-{{ section.id }}" name="contact[email]" value="{{ form.email }}" placeholder="Email" required>
+        </div>
+      </div>
+
+      <div class="snc-contact-form--field">
+        <label for="ContactForm-body-{{ section.id }}">Mensaje</label>
+        <textarea rows="5" id="ContactForm-body-{{ section.id }}" name="contact[body]" placeholder="Mensaje" required>{{ form.body }}</textarea>
+      </div>
+
+      <div class="snc-contact-form--submit">
+        <button type="submit" class="snc-contact-form--button">Enviar</button>
+      </div>
+    {%- endform -%}
+  </div>
+
+  {%- if section.blocks.size > 0 -%}
+    <div class="snc-contact-form--separator"></div>
+    <div class="snc-contact-form--info-bar">
+      {%- for block in section.blocks -%}
+        <div class="snc-contact-form--info-col" {{ block.shopify_attributes }}>
+          {%- if block.settings.subtitle != blank -%}
+            <div class="snc-contact-form--info-subtitle">{{ block.settings.subtitle | escape }}</div>
+          {%- endif -%}
+          {%- if block.settings.title != blank -%}
+            <div class="snc-contact-form--info-title">{{ block.settings.title | escape }}</div>
+          {%- endif -%}
+        </div>
+      {%- endfor -%}
+    </div>
+  {%- endif -%}
+</div>
+
+{% schema %}
+{
+  "name": "SNC Contact Form",
+  "class": "section--snc-contact-form",
+  "settings": [
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtítulo",
+      "default": "CONTÁCTANOS"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Título",
+      "default": "Estamos aquí para ayudarte"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Párrafo",
+      "default": "<p>Si tienes alguna pregunta, no dudes en contactarnos. Rellena el formulario y nos pondremos en contacto contigo lo antes posible.</p>"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "info_column",
+      "name": "Columna de información",
+      "limit": 3,
+      "settings": [
+        {
+          "type": "text",
+          "id": "subtitle",
+          "label": "Subtítulo",
+          "default": "Subtítulo"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Título",
+          "default": "Título"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "SNC Contact Form",
+      "blocks": [
+        {
+          "type": "info_column",
+          "settings": {
+            "subtitle": "Llámanos",
+            "title": "+52 123 456 7890"
+          }
+        },
+        {
+          "type": "info_column",
+          "settings": {
+            "subtitle": "Escríbenos",
+            "title": "hola@kwara.mx"
+          }
+        },
+        {
+          "type": "info_column",
+          "settings": {
+            "subtitle": "Visítanos",
+            "title": "Michoacán, México"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

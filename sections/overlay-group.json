@@ -1,0 +1,43 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "type": "aside",
+  "name": "A · Overlay — pop-ups (Welcome, etc.)",
+  "sections": {
+    "snc_popup_welcome": {
+      "type": "snc-popup-welcome",
+      "settings": {
+        "enable": true,
+        "trigger_type": "delay_7s",
+        "delay_seconds": 3,
+        "suppress_days_after_dismiss": 30,
+        "suppress_days_after_subscribe": 32,
+        "suppress_days_after_duplicate": 32,
+        "welcome_audience": "respect_local",
+        "image_desktop": "shopify://shop_images/DOCUMENTALARTESANOS-21.jpg",
+        "eyebrow": "Kwara — Hecho en Michoacán",
+        "heading": "10% de descuento en tu primera compra",
+        "subtitle": "Únete a la comunidad Kwara y recibe ofertas exclusivas antes que nadie.",
+        "placeholder": "Tu correo electrónico",
+        "button_label": "OBTENER DESCUENTO",
+        "success_message": "¡Gracias! Tu código llegará pronto a tu correo.",
+        "decline_label": "— No gracias, seguir sin descuento",
+        "close_aria_label": "Cerrar",
+        "error_invalid_email": "Por favor ingresa un correo válido.",
+        "error_generic": "Algo salió mal. Inténtalo de nuevo.",
+        "error_duplicate_email": "Este correo ya está en nuestra lista. ¡Gracias!",
+        "klaviyo_list_id": "W855a6"
+      }
+    }
+  },
+  "order": [
+    "snc_popup_welcome"
+  ]
+}

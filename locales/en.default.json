@@ -1,0 +1,851 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin language editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "blog": {
+    "all": "Everything",
+    "article": {
+      "comment": "Comment",
+      "comments": "Comments",
+      "continue_reading": "Continue reading",
+      "featured": "Featured",
+      "no_comments": "Be the first to comment.",
+      "tagged_in": "Tagged in",
+      "time_since_posted": {
+        "days": {
+          "one": "1 day ago",
+          "other": "{{ count }} days ago"
+        },
+        "hours": {
+          "one": "1 hour ago",
+          "other": "{{ count }} hours ago"
+        },
+        "minutes": {
+          "one": "1 minute ago",
+          "other": "{{ count }} minutes ago"
+        }
+      },
+      "written_by": "Written by"
+    },
+    "comment": {
+      "button": "Submit Comment",
+      "email": "Email",
+      "error": "Not all the fields have been filled out correctly.",
+      "moderated_notice": "All comments are moderated before being published.",
+      "moderated_feedback": "Thanks for your comment. It will have to be approved by the blog owner first before showing up.",
+      "name": "Name",
+      "success_feedback": "Thank you, your comment has been posted."
+    },
+    "filter": "Filter",
+    "no_articles": "No articles found.",
+    "placeholder_title": "Featured article",
+    "placeholder_timesince": "2 hours ago",
+    "placeholder_excerpt": "This is where the featured article excerpt will display.",
+    "rss": "RSS"
+  },
+  "cart": {
+    "all_items_added": "All items have been added to the cart.",
+    "checkout": "Checkout",
+    "empty_html": "<span data-item='rte-content'>Your cart is currently empty.<br/> <a href='{{ collections_url }}'>Click here to continue shopping</a>.</span>",
+    "empty_with_list_html": "<span data-item='rte-content'>Your cart is currently empty.<br/> Browse our selections:</span>",
+    "minus": "Minus",
+    "order_notes": "Leave a note with your order",
+    "plus": "Plus",
+    "price": "Price",
+    "quantity": "Quantity",
+    "remove": "Remove",
+    "shipping_taxes_not_included": "Taxes and shipping calculated at checkout",
+    "shipping_taxes_included": "Tax included and shipping calculated at checkout",
+    "subtotal": "Subtotal",
+    "title": "Cart",
+    "total": "Total",
+    "your_cart": "Your Cart"
+  },
+  "collections": {
+    "browse": "Browse collections",
+    "continue_shopping": "Continue shopping",
+    "filter_feedback": "No products match this filter.",
+    "no_products_feedback": "There are no products in this collection.",
+    "placeholder": {
+      "collection_title": "Collection name"
+    },
+    "view_more": "View more"
+  },
+  "customer": {
+    "account": {
+      "date": "Date",
+      "fulfillment_status": "Fulfillment Status",
+      "no_orders": "You haven't placed any orders yet.",
+      "orders": "Orders",
+      "order": "Order",
+      "page_title": "My Account",
+      "payment_status": "Payment Status",
+      "total": "Total",
+      "logout": "Logout",
+      "view_addresses": "View Addresses"
+    },
+    "activate_account": {
+      "cancel": "Decline Invitation",
+      "page_title": "Activate Account",
+      "password": "Password",
+      "password_confirm": "Confirm Password",
+      "subtext": "Create your password to activate your account.",
+      "submit": "Activate Account"
+    },
+    "addresses": {
+      "add_new": "Add a New Address",
+      "address1": "Address 1",
+      "address2": "Address 2",
+      "cancel": "Cancel",
+      "company": "Company",
+      "city": "City",
+      "country": "Country",
+      "default": "(Default Address)",
+      "delete": "Delete",
+      "edit": "Edit",
+      "first_name": "First Name",
+      "last_name": "Last Name",
+      "page_title": "Your Addresses",
+      "province": "Province",
+      "phone": "Phone",
+      "set_default": "Set as default address",
+      "update": "Update Address",
+      "zip": "Postal/Zip Code"
+    },
+    "login": {
+      "cancel": "Cancel",
+      "email": "Email",
+      "forgot_password": "Forgot your password?",
+      "guest_title": "Guest login",
+      "guest_continue": "Continue as a guest",
+      "new_account": "Sign up",
+      "page_title": "Login",
+      "password": "Password",
+      "reset_password": "Reset Password",
+      "reset_instructions_html": "We'll send you an email to reset your password.",
+      "submit": "Submit",
+      "sign_in": "Login"
+    },
+    "order": {
+      "abandoned": "abandoned",
+      "authorized": "authorized",
+      "billing_address": "Billing Address",
+      "cancelled": "Order Cancelled",
+      "discount": "Discount",
+      "fulfilled": "fulfilled",
+      "fulfilled_at": "Fulfilled {{ date }}",
+      "fulfillment_status": "Fulfillment Status",
+      "item": "Item",
+      "page_title": "Order - {{ name }}",
+      "paid": "paid",
+      "payment_status": "Payment Status",
+      "pending": "pending",
+      "price": "Price",
+      "quantity": "Quantity",
+      "sku": "SKU",
+      "shipping_address": "Shipping Address",
+      "subtotal": "Subtotal",
+      "refunded": "refunded",
+      "total": "Total",
+      "track_shipment": "Track shipment",
+      "tracking_company": "Shipping company",
+      "tracking_number": "Tracking number",
+      "unfulfilled": "unfulfilled",
+      "voided": "voided"
+    },
+    "register": {
+      "email": "Email",
+      "first_name": "First Name",
+      "last_name": "Last Name",
+      "login": "Login",
+      "page_title": "Create Account",
+      "password": "Password",
+      "submit": "Sign up"
+    },
+    "reset_password": {
+      "page_title": "Reset Password",
+      "password": "Password",
+      "password_confirmation": "Password Confirmation",
+      "submit": "Reset Password"
+    }
+  },
+  "general": {
+    "404": {
+      "intro": "We're sorry, but the page you're looking for could not be found.",
+      "home_page_link": "Home page",
+      "page_title": "Page not found",
+      "products_link": "products",
+      "return_links_html": "Go back to our {{ home_page_link }} or view our range of {{ products_link }}."
+    },
+    "a11y": {
+      "close": "close",
+      "next": "next",
+      "previous": "previous",
+      "skip_main": "Skip to main content",
+      "skip_pagination": "Skip to pagination"
+    },
+    "breadcrumbs": {
+      "account": "account",
+      "activate_account": "activate account",
+      "addresses": "addresses",
+      "collections": "Collections",
+      "home": "Home",
+      "products": "products",
+      "register": "register"
+    },
+    "browser_unsupported": "Browser unsupported, please update or try an alternative",
+    "consent_tracking": {
+      "accept": "accept",
+      "decline": "decline"
+    },
+    "filter": {
+      "apply": "Apply",
+      "from": "from",
+      "no_filters": "No filters available",
+      "reset": "Reset",
+      "search_by_name": "Search by name",
+      "sort_by": "Sort by",
+      "to": "to"
+    },
+    "localization": {
+      "region": "Country selector",
+      "language": "Language selector"
+    },
+    "mailing_list": {
+      "email": "Email",
+      "submit": "Submit",
+      "placeholder": "Email address",
+      "success_message": "Thanks for signing up!"
+    },
+    "pagination": {
+      "first": "First",
+      "last": "Last",
+      "next": "Next",
+      "of": "of",
+      "previous": "Previous"
+    },
+    "search": {
+      "blog": "Blog",
+      "cancel": "Cancel",
+      "collections": "Collections",
+      "clear": "clear",
+      "filter_feedback": "No products match this filter.",
+      "no_results": "No results were found",
+      "placeholder": "Search here...",
+      "pages": "Pages",
+      "products": "Products",
+      "queries": "Suggestions",
+      "search": "Search",
+      "search_again": "Search again",
+      "view_all": "View all"
+    },
+    "social": {
+      "email": "Send via email",
+      "copied": "Link copied to clipboard",
+      "facebook": "Share on Facebook",
+      "pinterest": "Pin on Pinterest",
+      "share": "Share",
+      "x": "Post on X",
+      "url": "Copy URL"
+    }
+  },
+  "layout": {
+    "gift_card": {
+      "active": "Expires on {{ expiry }}",
+      "disabled": "Disabled",
+      "expired": "Expired on {{ expiry }}",
+      "print": "Print",
+      "redeem": "Use this code at checkout to redeem your gift card",
+      "shop_link": "Start shopping",
+      "subtext": "Here's your gift card!",
+      "title": "Here's your {{ value }} gift card for {{ shop }}!"
+    },
+    "header": {
+      "account_view_link": "Account",
+      "back": "Back",
+      "cart": "Cart",
+      "search": "Search",
+      "toggle_drawer": "Toggle drawer"
+    },
+    "footer": {
+      "navigation": "Navigation"
+    },
+    "password": {
+      "login_link": "Login",
+      "login_title": "Enter store using password",
+      "login_button": "enter",
+      "login_cancel": "Go Back",
+      "powered_by_shopify_html": "This shop will be powered by {{ shopify }}",
+      "shopify_info": "Create your own online store with Shopify",
+      "sub_title": "This is a message for your visitors, you edit this in your admin",
+      "title": "Opening Soon"
+    }
+  },
+  "products": {
+    "add_to_cart": "Add to cart",
+    "change": "change",
+    "choose_options": "choose options",
+    "empty_page_content_html": "You haven't linked a page yet. To configure this you'll need to go to the {{ size_chart_path }} block.",
+    "from": "From",
+    "low_in_stock": {
+      "one": "Hurry, only 1 item left!",
+      "other": "Hurry, only {{ count }} items left!"
+    },
+    "hotspot": "Product hotspot",
+    "image_modal": "Enlarge product image",
+    "n_items_left": "There are only [num_items] items left to add to the cart",
+    "new": "New",
+    "no_items_left": "The max number of items have already been added",
+    "off": "Off",
+    "one_item_left": "There is only one item left to add to the cart",
+    "out_of_stock": "Out of stock",
+    "pickup": {
+      "other_pickup_locations": "View pickup locations",
+      "map": "map",
+      "available": "Pickup available",
+      "available_at_html": "Pickup available at <strong>{{ location_name }}</strong>",
+      "unavailable": "Pickup currently unavailable",
+      "unavailable_at_html": "Pickup currently unavailable at <strong>{{ location_name }}</strong>",
+      "return": "Return to product",
+      "view_store_info": "View store information"
+    },
+    "quick_add": "quick add",
+    "sale": "Sale",
+    "size_chart": "Size chart",
+    "size_chart_path": "Product page > Variant picker",
+    "sku": "SKU",
+    "sold_out": {
+      "signed_up_html": "We'll notify you when this becomes available",
+      "email_placeholder": "Your Email",
+      "email_description": "Please notify me when this is back in stock",
+      "email_invalid": "Please enter a valid email address",
+      "button": "Send"
+    },
+    "star_reviews_info": "{{ rating_value }} out of {{ rating_max }} stars",
+    "tax_included": "Tax included.",
+    "total_reviews": "total reviews",
+    "unavailable": "Unavailable",
+    "unavailable_notice": "Notify me when this product is available",
+    "view_ar": "View in your space"
+  },
+  "sections": {
+    "contact": {
+      "button": "Send",
+      "email": "Email",
+      "success_feedback_html": "Thanks for contacting us! We'll get back to you as soon as possible.",
+      "name": "Name",
+      "message": "Message"
+    },
+    "countdown": {
+      "day": "day",
+      "hour": "hour",
+      "min": "min",
+      "sec": "sec"
+    },
+    "featured_collection": {
+      "skip_link": "skip carousel"
+    },
+    "featured_blog": {
+      "continue_reading": "Continue reading",
+      "date": "2 hours ago",
+      "excerpt": "This is where the article excerpt will display.",
+      "item_title": "Blog post"
+    },
+    "header": {
+      "empty_page_content": "You haven't linked a page yet."
+    },
+    "image_comparison": {
+      "cursor": "Cursor"
+    },
+    "map": {
+      "open": "Open in maps"
+    },
+    "navigation": {
+      "browse": "Browse",
+      "clear_all": "Clear all",
+      "large_layout": "toggle larger product view",
+      "refine": "Refine",
+      "results_for": "Results for",
+      "small_layout": "toggle smaller product view",
+      "sort_by": "Sort by"
+    },
+    "onboarding": {
+      "collection_title": "Collection title",
+      "compare_price": "50.00",
+      "description": "Product description",
+      "no_content": "This section doesn't currently include any content. Add content to this section using the sidebar.",
+      "overline": "Overline",
+      "price": "34.99",
+      "product_title": "Product title",
+      "vendor": "Vendor"
+    }
+  },
+  "pagefly": {
+    "products": {
+      "product": {
+        "regular_price": "Regular price",
+        "sold_out": "Sold out",
+        "unavailable": "Unavailable",
+        "on_sale": "Sale",
+        "quantity": "Quantity",
+        "add_to_cart": "Add to cart",
+        "back_to_collection": "Back to {{ title }}",
+        "view_details": "View details"
+      }
+    },
+    "article": {
+      "tags": "Tags:",
+      "all_topics": "All topics",
+      "by_author": "by {{ author }}",
+      "posted_in": "Posted in",
+      "read_more": "Read more",
+      "back_to_blog": "Back to {{ title }}"
+    },
+    "comments": {
+      "title": "Leave a comment",
+      "name": "Name",
+      "email": "Email",
+      "message": "Message",
+      "post": "Post comment",
+      "moderated": "Please note, comments must be approved before they are published",
+      "success_moderated": "Your comment was posted successfully. We will publish it in a little while, as our blog is moderated.",
+      "success": "Your comment was posted successfully! Thank you!",
+      "comments_with_count": {
+        "one": "{{ count }} comment",
+        "other": "{{ count }} comments"
+      }
+    },
+    "password_page": {
+      "login_form_message": "Enter store using password:",
+      "login_form_password_label": "Password",
+      "login_form_password_placeholder": "Your password",
+      "login_form_submit": "Enter",
+      "signup_form_email_label": "Email",
+      "signup_form_success": "We will send you an email right before we open!",
+      "password_link": "Enter using password"
+    }
+  },
+  "shopify": {
+    "checkout": {
+      "general": {
+        "map": {
+          "cluster_title": {
+            "many": "Group of {{number}} markers"
+          }
+        }
+      },
+      "customer_account": {
+        "saved_address_option_description": {
+          "many": "You have {{count}} saved addresses."
+        }
+      },
+      "stock": {
+        "unshippable_product": {
+          "header": {
+            "many": "No delivery available for %{count} items"
+          },
+          "message": {
+            "many": "These items will be removed from your cart because there are no delivery methods available for your address."
+          }
+        },
+        "item_label": {
+          "many": "{{count}} items"
+        },
+        "unfulfillable_product": {
+          "message": {
+            "many": "%{delivery_method} is no longer available for these items."
+          },
+          "default_message": {
+            "many": "The selected delivery method is no longer available for these items."
+          }
+        }
+      },
+      "order_summary": {
+        "unit_price": {
+          "per_item": {
+            "many": "%{price} per %{count} items"
+          }
+        },
+        "expand_component_information": {
+          "many": "Show %{count} items"
+        },
+        "collapse_component_information": {
+          "many": "Hide %{count} items"
+        },
+        "discount_discovery": {
+          "merchandise_quantity_label": {
+            "many": "%{count} items"
+          }
+        },
+        "discount_title_stacking": {
+          "many": "Discounts"
+        },
+        "discount_order_stacking": {
+          "many": "Discounts on orders"
+        },
+        "subtotal_label_with_quantity": {
+          "many": "Subtotal · %{count} items"
+        },
+        "number_items": {
+          "many": "%{count} items"
+        },
+        "view_all_items": {
+          "many": "View %{count} items"
+        },
+        "pickup_unavailable_banner_title": {
+          "many": "There are no stores available with your items."
+        }
+      },
+      "shipping": {
+        "estimated_delivery_date": {
+          "many": "%{count} business days"
+        },
+        "other_method": {
+          "many": "Other %{count} shipping methods available from"
+        },
+        "subscription_delivery_description": {
+          "prepaid_delivery_frequency": {
+            "many": "for %{count} deliveries"
+          },
+          "subscription_delivery_frequency": {
+            "day": {
+              "many": "every %{count} days"
+            },
+            "week": {
+              "many": "every %{count} weeks"
+            },
+            "month": {
+              "many": "every %{count} months"
+            },
+            "year": {
+              "many": "every %{count} years"
+            }
+          },
+          "first_n_order_free": {
+            "many": "First %{count} orders free"
+          },
+          "free_for_first_n_order": {
+            "many": "For the first %{count} orders"
+          },
+          "free_shipping_cycles": {
+            "many": "Free shipping for %{count} deliveries or more"
+          },
+          "free_shipping_cycles_delivery_not_included": {
+            "many": "Free shipping for %{count} deliveries"
+          },
+          "first_n_order_free_with_cycle": {
+            "many": "Free shipping for %{count} deliveries plus %{recurring_order_shipping_price} after that"
+          },
+          "first_n_order_free_with_cycle_delivery_not_included": {
+            "many": "Free shipping for %{count} deliveries and then for %{recurring_order_shipping_price}"
+          },
+          "max_cycles_base_shipping": {
+            "many": "%{count} more deliveries for %{shipping_price} each"
+          },
+          "max_cycles_base_shipping_delivery_not_included": {
+            "many": "%{count} more deliveries for %{shipping_price} each"
+          },
+          "prepaid_free_shipping_with_cycles": {
+            "many": "Free shipping for the first %{cycle} and then for %{recurring_order_shipping_price}"
+          },
+          "prepaid_order_one_cycle": {
+            "many": "%{shipping_price} for %{count} deliveries plus (%{per_delivery_cost})"
+          },
+          "prepaid_order_one_cycle_delivery_not_included": {
+            "many": "%{shipping_price} for %{count} deliveries (%{per_delivery_cost})"
+          },
+          "prepaid_order_no_cycle": {
+            "many": "%{shipping_price} for %{count} deliveries plus (%{per_delivery_cost}) and then by %{recurring_order_shipping_price}"
+          },
+          "prepaid_order_no_cycle_delivery_not_included": {
+            "many": "%{shipping_price} for %{count} deliveries (%{per_delivery_cost}) and then by %{recurring_order_shipping_price}"
+          }
+        },
+        "shipping_method_first_shipment_group_title": {
+          "many": "First shipments"
+        },
+        "shipping_method_recurring_shipments_group_title": {
+          "many": "Recurring shipments"
+        }
+      },
+      "payment": {
+        "order_covered_by_gift_cards_notice": {
+          "many": "The cost of your order is covered by your gift cards."
+        },
+        "card_fields_unavailable_html": {
+          "many": "Debit and credit card payments are not available at this time.<br> <a href=\"%{current_url}\">Please refresh this page</a> or try using a different payment method."
+        },
+        "expired_cards_info": {
+          "many": "There are %{count} expired cards that you can view and edit in your account."
+        },
+        "order_edit_banner_items_added": {
+          "many": "%{count} added."
+        }
+      },
+      "shipping_errors": {
+        "shipping_method_not_available_generic": {
+          "many": "Some items in your cart can't be shipped to the address you entered. Please check your address to make sure it's correct and try again, or select a different one."
+        },
+        "shipping_method_not_available_updated": {
+          "many": "One or more items you added can't be shipped to your location. Please remove them to complete checkout, or contact the store."
+        }
+      },
+      "processing": {
+        "wait": {
+          "medium": {
+            "many": "Your order is being processed. The estimated wait time is %{count} minutes."
+          }
+        }
+      },
+      "thank_you": {
+        "login_reorder_link_text": {
+          "many": "buy these products too"
+        },
+        "gift_card_confirmation_by_text_typ": {
+          "many": "You'll receive a text message with your gift cards in a few minutes."
+        },
+        "gift_card_confirmation_by_email_typ": {
+          "many": "You'll receive an email with your gift cards in a few minutes."
+        },
+        "gift_card_email_title": {
+          "many": "Gift cards sent by email"
+        },
+        "gift_card_text_title": {
+          "many": "Gift cards sent by text message"
+        },
+        "gift_card_resent_confirmation": {
+          "many": "Gift cards were forwarded."
+        },
+        "gift_card_resend_failure": {
+          "many": "An error occurred while resending your gift cards. Please try again or contact us."
+        }
+      },
+      "order_payment_collection": {
+        "changes_summary": {
+          "added": {
+            "many": "%{count} added."
+          }
+        }
+      },
+      "open_graph_meta_tag": {
+        "title_with_products": {
+          "many": "Buy %{product_name} and %{count} more items"
+        }
+      },
+      "subscriptions": {
+        "recurring_totals_with_policies": {
+          "first_cycles": {
+            "many": "First %{count} payments %{total_price} each"
+          }
+        },
+        "recurring_total_intervals": {
+          "day": {
+            "many": "%{count} days"
+          },
+          "week": {
+            "many": "%{count} weeks"
+          },
+          "month": {
+            "many": "%{count} months"
+          },
+          "year": {
+            "many": "%{count} years"
+          }
+        },
+        "recurring_totals_with_initial_order_shipping_discount_with_policies": {
+          "first_cycles": {
+            "many": ", then %{count} payments of %{total_price} each"
+          }
+        }
+      },
+      "contextual_availability": {
+        "title": {
+          "many": "Products not available"
+        },
+        "products_not_available": {
+          "many": "These products will be removed from your cart because they are not available in your country or region."
+        },
+        "all_products_in_cart_unavailable": {
+          "many": "These products are not available in your country or region."
+        }
+      },
+      "throttle": {
+        "estimated_wait_time": {
+          "many": "Estimated wait time: {{count}} minutes"
+        }
+      },
+      "deliverability": {
+        "not_deliverable": {
+          "title": {
+            "many": "No delivery available for %{count} items"
+          },
+          "message": {
+            "many": "These items will be removed from your cart because there are no delivery methods available for your address."
+          }
+        }
+      },
+      "pickup_point": {
+        "paginator": {
+          "header": {
+            "many": "Showing %{first} - %{last} of %{count} points"
+          },
+          "selected_pickup_point_label": {
+            "many": "%{pickup_point_index} of %{count} points"
+          },
+          "selected_page": {
+            "many": "%{first} - %{last} of %{count} points"
+          }
+        },
+        "number_of_pickup_points_near_location": {
+          "many": "%{count} pickup points near your location"
+        },
+        "pickup_unavailable_banner_title": {
+          "many": "There are no collection points available for your items."
+        }
+      },
+      "review_address_modal": {
+        "subtitle": {
+          "many": "This order will be shipped to an address provided by {{merchant}} . Please select a shipping address."
+        }
+      },
+      "local_pickup": {
+        "location_information": {
+          "many": "There are %{count} stores in stock near %{address}."
+        },
+        "paginator": {
+          "label": {
+            "many": "%{first} - %{last} from %{count} stores"
+          }
+        },
+        "reveal_more_label": {
+          "many": "Show %{count} more branches"
+        },
+        "location_information_next": {
+          "many": "There are %{count} locations with stock near you"
+        }
+      },
+      "merchandise_unavailable_in_buyer_location": {
+        "remove_items_action": {
+          "many": "removes unavailable items"
+        }
+      }
+    },
+    "notices": {
+      "order": {
+        "cancel_reason": {
+          "many": "Other"
+        }
+      }
+    },
+    "page_titles": {
+      "search_results": {
+        "many": "Search: %{count} results found for \"%{terms}\""
+      }
+    }
+  },
+  "customer_accounts": {
+    "orders": {
+      "order_list": {
+        "items": {
+          "many": "{{count}} items"
+        }
+      },
+      "order_status": {
+        "delivered_description_gift_card": {
+          "many": "Gift cards were sent via email."
+        },
+        "gift_card_label": {
+          "many": "Gift cards"
+        },
+        "confirmed_gift_card_additional_description": {
+          "many": "Each gift card will be sent in a separate email."
+        },
+        "delivered_description_gift_card_text": {
+          "many": "The gift cards were sent via text message."
+        },
+        "confirmed_gift_card_additional_description_text": {
+          "many": "Each gift card will be sent in a separate text message."
+        },
+        "gift_resend_success": {
+          "many": "Gift cards forwarded"
+        },
+        "gift_resend_failure": {
+          "many": "There was a problem resending your gift cards. Please try again or contact us."
+        },
+        "delivered_description_digital": {
+          "many": "These items are completed."
+        },
+        "tracking_number": {
+          "many": "Tracking numbers"
+        },
+        "gift_card_resend_button": {
+          "many": "Resend gift cards"
+        }
+      }
+    },
+    "order_details": {
+      "image_gallery": {
+        "load_more_items": {
+          "many": "Load {{count}} more items"
+        }
+      }
+    },
+    "B2B": {
+      "orders": {
+        "draft_order_list": {
+          "pending_tab_accessibility_label": {
+            "pending_orders": {
+              "many": "You have {{count}} pending orders"
+            }
+          }
+        }
+      },
+      "draft_order_details": {
+        "payment_status": {
+          "pending": {
+            "banner_overdue": {
+              "many": "Payment was due {{count}} days ago."
+            },
+            "banner_due": {
+              "many": "Payment is due in {{count}} days."
+            }
+          }
+        }
+      }
+    },
+    "errors": {
+      "banner_title": {
+        "many": "There are {{count}} errors."
+      }
+    },
+    "ui_components": {
+      "autocompleteOptionsAvailable": {
+        "many": "{{count}} items available"
+      },
+      "month": {
+        "many": "months"
+      },
+      "mapClusterTitle": {
+        "many": "Group of {{number}} markers"
+      }
+    },
+    "date": {
+      "humanize": {
+        "lessThanOneHourAgo": {
+          "many": "{{count}} minutes ago"
+        }
+      }
+    }
+  },
+  "gempages": {
+    "Newsletter": {
+      "err_msg_default": "Can't send email. Please try again later."
+    }
+  }
+}

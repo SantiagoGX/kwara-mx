@@ -1,0 +1,363 @@
+{%- comment -%}
+  Schema para la nueva sección de hero.
+  Tendrá 5 campos de texto para las 5 palabras del título.
+{%- endcomment -%}
+{% schema %}
+{
+  "name": "SNC Main Hero",
+  "class": "section--snc-main-hero",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Título Principal (5 palabras)"
+    },
+    {
+      "type": "text",
+      "id": "word_1",
+      "label": "Palabra 1",
+      "default": "Nuestros"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_1",
+      "label": "Imagen (Palabra 1)"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_1_b",
+      "label": "Imagen 2 (Palabra 1)"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_1_c",
+      "label": "Imagen 3 (Palabra 1)"
+    },
+    {
+      "type": "text",
+      "id": "word_2",
+      "label": "Palabra 2",
+      "default": "pasos"
+    },
+    {
+      "type": "text",
+      "id": "word_3",
+      "label": "Palabra 3",
+      "default": "tienen"
+    },
+    {
+      "type": "text",
+      "id": "word_4",
+      "label": "Palabra 4",
+      "default": "memoria"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_2",
+      "label": "Imagen (Palabra 4)"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_2_b",
+      "label": "Imagen 2 (Palabra 4)"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_2_c",
+      "label": "Imagen 3 (Palabra 4)"
+    },
+    {
+      "type": "text",
+      "id": "word_5",
+      "label": "Palabra 5",
+      "default": "Kwara"
+    },
+    {
+      "type": "richtext",
+      "id": "paragraph_text",
+      "label": "Párrafo (Derecha de Palabra 5)",
+      "default": "<p>Texto descriptivo adicional.</p>"
+    },
+    {
+      "type": "header",
+      "content": "Media Inferior (Imagen o Video)"
+    },
+    {
+      "type": "select",
+      "id": "bottom_media_type",
+      "label": "Tipo de media",
+      "options": [
+        { "value": "image", "label": "Imagen" },
+        { "value": "video", "label": "Video" }
+      ],
+      "default": "image"
+    },
+    {
+      "type": "image_picker",
+      "id": "bottom_image",
+      "label": "Imagen de fondo (si se selecciona imagen)"
+    },
+    {
+      "type": "video",
+      "id": "bottom_video",
+      "label": "Video de fondo (si se selecciona video)"
+    },
+    {
+      "type": "text",
+      "id": "bottom_cta_text",
+      "label": "Texto del botón",
+      "default": "Ver colección"
+    },
+    {
+      "type": "url",
+      "id": "bottom_cta_link",
+      "label": "Enlace del botón"
+    }
+  ],
+  "presets": [
+    {
+      "name": "SNC Main Hero"
+    }
+  ]
+}
+{% endschema %}
+
+<div class="snc-main-hero-wrapper snc-main-hero-wrapper--noise">
+<div class="snc-main-hero">
+  <h1 class="snc-mh__title">
+    <div class="snc-mh__title-line">
+      <span class="snc-mh__word-wrapper">
+        {{ section.settings.word_1 | escape }}
+        {%- if section.settings.image_1 != blank -%}
+          <div 
+            class="snc-mh__floating-image-container"
+            data-image-cycler
+          >
+            <img src="{{ section.settings.image_1 | image_url: width: 320 }}" alt="" class="snc-mh__floating-image" loading="lazy">
+            {%- if section.settings.image_1_b != blank -%}
+              <img src="{{ section.settings.image_1_b | image_url: width: 320 }}" alt="" class="snc-mh__floating-image" loading="lazy">
+            {%- endif -%}
+            {%- if section.settings.image_1_c != blank -%}
+              <img src="{{ section.settings.image_1_c | image_url: width: 320 }}" alt="" class="snc-mh__floating-image" loading="lazy">
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+      </span> <span>{{ section.settings.word_2 | escape }}</span>
+    </div>
+    <div class="snc-mh__title-line">
+      <span>{{ section.settings.word_3 | escape }}</span>
+    </div>
+    <div class="snc-mh__title-line">
+      <span class="snc-mh__word-wrapper">
+        {{ section.settings.word_4 | escape }}
+        {%- if section.settings.image_2 != blank -%}
+          <div 
+            class="snc-mh__floating-image-container"
+            data-image-cycler
+          >
+            <img src="{{ section.settings.image_2 | image_url: width: 320 }}" alt="" class="snc-mh__floating-image" loading="lazy">
+            {%- if section.settings.image_2_b != blank -%}
+              <img src="{{ section.settings.image_2_b | image_url: width: 320 }}" alt="" class="snc-mh__floating-image" loading="lazy">
+            {%- endif -%}
+            {%- if section.settings.image_2_c != blank -%}
+              <img src="{{ section.settings.image_2_c | image_url: width: 320 }}" alt="" class="snc-mh__floating-image" loading="lazy">
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+      </span>
+      <span>{{ section.settings.word_5 | escape }}</span>
+      {%- if section.settings.paragraph_text != blank -%}
+        <span class="snc-mh__paragraph">{{ section.settings.paragraph_text }}</span>
+      {%- endif -%}
+    </div>
+  </h1>
+
+  {%- liquid
+    assign show_bottom_media = false
+    if section.settings.bottom_media_type == 'image' and section.settings.bottom_image != blank
+      assign show_bottom_media = true
+    elsif section.settings.bottom_media_type == 'video' and section.settings.bottom_video != blank
+      assign show_bottom_media = true
+    endif
+  -%}
+
+  {%- if show_bottom_media -%}
+    <div class="snc-hero-bottom-wrapper{% if section.settings.bottom_media_type == 'video' %} snc-hero-bottom-wrapper--video{% endif %}">
+      {%- if section.settings.bottom_media_type == 'video' -%}
+        <a href="{{ section.settings.bottom_cta_link }}" class="snc-hero-bottom-inner" data-mouse-container data-video-wrapper>
+          {{ section.settings.bottom_video | video_tag:
+            class: 'snc-hero-bottom-img',
+            autoplay: true,
+            loop: true,
+            muted: true,
+            playsinline: true,
+            controls: false,
+            image_size: '2000x'
+          }}
+          <button class="snc-hero-mute-btn" type="button" aria-label="Activar sonido">
+            <svg class="icon-mute" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+            <svg class="icon-unmute" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+          </button>
+          {%- if section.settings.bottom_cta_text != blank -%}
+            <span class="snc-hero-mouse-button" data-mouse-follower>
+              {{ section.settings.bottom_cta_text }}
+            </span>
+          {%- endif -%}
+        </a>
+      {%- else -%}
+        <a href="{{ section.settings.bottom_cta_link }}" class="snc-hero-bottom-inner" data-mouse-container>
+          <img
+            src="{{ section.settings.bottom_image | image_url: width: 2000 }}"
+            alt="{{ section.settings.bottom_image.alt | escape }}"
+            class="snc-hero-bottom-img"
+            loading="eager"
+            fetchpriority="high"
+          >
+          {%- if section.settings.bottom_cta_text != blank -%}
+            <span class="snc-hero-mouse-button" data-mouse-follower>
+              {{ section.settings.bottom_cta_text }}
+            </span>
+          {%- endif -%}
+        </a>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+</div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const cyclers = document.querySelectorAll('[data-image-cycler]');
+
+    cyclers.forEach(cycler => {
+      const images = cycler.querySelectorAll('.snc-mh__floating-image');
+      if (images.length <= 1) return;
+
+      // Set initial state
+      images.forEach((img, index) => {
+        if (index === 0) {
+          img.style.transform = 'translateY(0)';
+          img.style.zIndex = '2';
+        } else {
+          img.style.transform = 'translateY(110%)';
+          img.style.zIndex = '1';
+        }
+      });
+
+      let currentIndex = 0;
+      const intervalDuration = parseFloat(cycler.dataset.cycleInterval) * 1000 || 3000;
+      const transitionSpeed = parseFloat(cycler.dataset.cycleSpeed) * 1000 || 800;
+
+      setInterval(() => {
+        const previousIndex = currentIndex;
+        currentIndex = (currentIndex + 1) % images.length;
+
+        const currentImage = images[previousIndex];
+        const nextImage = images[currentIndex];
+
+        // The current image stays in place, but will be covered
+        currentImage.style.zIndex = '2';
+        
+        // The next image is brought to the top and animated
+        nextImage.style.zIndex = '3';
+        nextImage.style.transform = 'translateY(0)';
+
+        // After the transition, reset the old (now covered) image to the bottom
+        setTimeout(() => {
+          currentImage.style.zIndex = '1';
+          currentImage.style.transform = 'translateY(110%)';
+        }, transitionSpeed);
+      }, intervalDuration);
+    });
+
+    // Mouse follower logic
+    const mouseContainers = document.querySelectorAll('[data-mouse-container]');
+    mouseContainers.forEach(container => {
+      const button = container.querySelector('[data-mouse-follower]');
+      if (!button) return;
+      
+      container.addEventListener('mousemove', (e) => {
+        const rect = container.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        
+        button.style.left = `${x}px`;
+        button.style.top = `${y}px`;
+      });
+    });
+
+    // Video interaction logic
+    const videoWrappers = document.querySelectorAll('[data-video-wrapper]');
+    videoWrappers.forEach(wrapper => {
+      const video = wrapper.querySelector('video');
+      const muteBtn = wrapper.querySelector('.snc-hero-mute-btn');
+      const iconMute = muteBtn ? muteBtn.querySelector('.icon-mute') : null;
+      const iconUnmute = muteBtn ? muteBtn.querySelector('.icon-unmute') : null;
+
+      if (!video) return;
+
+      // Mute/Unmute logic
+      if (muteBtn) {
+        muteBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          video.muted = !video.muted;
+          if (video.muted) {
+            if (iconMute) iconMute.style.display = 'block';
+            if (iconUnmute) iconUnmute.style.display = 'none';
+          } else {
+            if (iconMute) iconMute.style.display = 'none';
+            if (iconUnmute) iconUnmute.style.display = 'block';
+          }
+        });
+      }
+    });
+
+    // Parallax Effect for Bottom Image
+    const parallaxContainer = document.querySelector('.snc-hero-bottom-inner');
+    const parallaxImage = document.querySelector('.snc-hero-bottom-img');
+    
+    if (parallaxContainer && parallaxImage) {
+      const mq = window.matchMedia('(max-width: 768px)');
+      let ticking = false;
+
+      const onScroll = () => {
+        if (mq.matches) return; // no parallax en móvil para evitar recortes
+        if (ticking) return;
+        ticking = true;
+
+        window.requestAnimationFrame(() => {
+          const rect = parallaxContainer.getBoundingClientRect();
+          const windowHeight = window.innerHeight;
+          if (rect.bottom < 0 || rect.top > windowHeight) {
+            parallaxImage.style.transform = 'scale(1.25) translateY(0px)';
+            ticking = false;
+            return;
+          }
+          if (rect.top < windowHeight && rect.bottom > 0) {
+            const speed = 0.08;
+            const scale = 1.25;
+            const maxOffset = (rect.height * (scale - 1)) / 2;
+            let offset = (rect.top - windowHeight / 2) * speed;
+            if (offset > maxOffset) offset = maxOffset;
+            if (offset < -maxOffset) offset = -maxOffset;
+            parallaxImage.style.transform = `scale(${scale}) translateY(${offset}px)`;
+          }
+          ticking = false;
+        });
+      };
+
+      const enableParallax = () => {
+        if (mq.matches) {
+          window.removeEventListener('scroll', onScroll);
+          parallaxImage.style.transform = 'none';
+          return;
+        }
+        parallaxImage.style.transform = 'scale(1.25) translateY(0px)';
+        window.addEventListener('scroll', onScroll, { passive: true });
+      };
+
+      enableParallax();
+      mq.addEventListener('change', enableParallax);
+    }
+  });
+</script>

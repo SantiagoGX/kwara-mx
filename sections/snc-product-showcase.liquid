@@ -1,0 +1,1534 @@
+{%- liquid
+  assign subtitle = section.settings.subtitle
+  assign title = section.settings.title
+  assign collection = collections[section.settings.collection]
+  assign section_height = section.settings.section_height | default: 700
+  assign product_height = section.settings.product_height | default: 50
+  assign total_frames = section.blocks.size
+  if total_frames < 1
+    assign total_frames = 1
+  endif
+-%}
+
+{% schema %}
+{
+  "name": "SNC Product Showcase",
+  "class": "section--snc-product-showcase",
+  "settings": [
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtítulo",
+      "default": "Nuestra Selección"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Título",
+      "default": "Destacados"
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "Colección (Enlace del título)"
+    },
+    {
+      "type": "range",
+      "id": "section_height",
+      "label": "Alto de la sección (px)",
+      "min": 400,
+      "max": 1100,
+      "step": 10,
+      "default": 400
+    },
+    {
+      "type": "range",
+      "id": "product_height",
+      "label": "Alto de producto (% de la sección)",
+      "min": 50,
+      "max": 100,
+      "step": 5,
+      "default": 50
+    }
+  ],
+  "max_blocks": 3,
+  "blocks": [
+    {
+      "type": "frame",
+      "name": "Set de productos",
+      "settings": [
+        {
+          "type": "product",
+          "id": "left_product",
+          "label": "Producto izquierdo"
+        },
+        {
+          "type": "select",
+          "id": "center_type",
+          "label": "Contenido central",
+          "default": "image",
+          "options": [
+            { "value": "image", "label": "Imagen" },
+            { "value": "product", "label": "Producto" }
+          ]
+        },
+        {
+          "type": "image_picker",
+          "id": "center_image",
+          "label": "Imagen central"
+        },
+        {
+          "type": "collection",
+          "id": "center_collection",
+          "label": "Colección (Enlace imagen central)"
+        },
+        {
+          "type": "product",
+          "id": "center_product",
+          "label": "Producto central"
+        },
+        {
+          "type": "product",
+          "id": "right_product",
+          "label": "Producto derecho"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "SNC Product Showcase",
+      "blocks": [
+        { "type": "frame" },
+        { "type": "frame" },
+        { "type": "frame" }
+      ]
+    }
+  ]
+}
+{% endschema %}
+
+<style>
+  .snc-showcase--root {
+    --snc-showcase-height: 90vh;
+    --snc-product-height: 50%;
+    --snc-showcase-frames: 1;
+    --snc-showcase-header: 0px;
+    --snc-showcase-content: calc(var(--snc-showcase-height) - var(--snc-showcase-header, 0px));
+    --snc-showcase-effective: calc(var(--snc-showcase-content) + var(--snc-showcase-header, 0px));
+    --snc-showcase-bottom-gap: 40px;
+    max-width: 1512px;
+    margin: 60px auto;
+    padding: 0 20px;
+    flex-direction: column;
+    margin-bottom: 160px
+  }
+
+  .snc-showcase--scroller {
+    position: relative;
+    height: calc(var(--snc-showcase-effective) * var(--snc-showcase-frames));
+  }
+
+  .snc-showcase--pin {
+    position: sticky;
+    /* Alinea hacia abajo dejando un margen inferior configurable */
+    top: max(0px, calc(97vh - var(--snc-showcase-effective) - var(--snc-showcase-bottom-gap)));
+    height: var(--snc-showcase-effective);
+  }
+
+  .snc-showcase--frames {
+    position: relative;
+    height: 100%;
+  }
+
+  .snc-showcase--frame {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: scale(0.98);
+    filter: blur(8px);
+    transition: opacity 0.45s ease, transform 0.45s ease, filter 0.45s ease, visibility 0s linear 0.45s;
+    will-change: opacity, transform, filter;
+  }
+
+  .snc-showcase--frame.is-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: scale(1);
+    filter: blur(0);
+    transition-delay: 0s, 0s, 0s, 0s;
+  }
+
+  .snc-showcase--header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+
+  .snc-showcase--subtitle {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    color: #2A4432;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 0 0 10px 0;
+  }
+
+  .snc-showcase--title {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 48px;
+    color: #2A4432;
+    margin: 0;
+    line-height: 1.2;
+  }
+  
+  .snc-showcase--title-link {
+    text-decoration: none;
+    color: inherit;
+  }
+  .snc-showcase--title-link:hover {
+    opacity: 0.7;
+  }
+
+  .snc-showcase--main {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .snc-showcase--col {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .snc-showcase--col-side {
+    flex: 1;
+    height: var(--snc-showcase-content);
+    min-height: 0;
+  }
+
+  .snc-showcase--col-left {
+    justify-content: flex-start;
+  }
+
+  .snc-showcase--col-right {
+    justify-content: flex-end;
+  }
+
+  .snc-showcase--col-center {
+    flex: 1.2;
+    height: var(--snc-showcase-content);
+    min-height: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    background-color: #f5f5f5;
+  }
+
+  .snc-showcase--center-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .snc-showcase--center-link {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    transition: opacity 0.3s ease;
+  }
+  .snc-showcase--center-link:hover {
+    opacity: 0.85;
+  }
+
+  .snc-showcase--product-wrapper {
+    height: var(--snc-product-height);
+    min-height: 0;
+  }
+
+  /* Estilos de tarjeta iguales a PLP */
+  .snc-plp--product-card {
+    position: relative;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    height: 100%;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .snc-plp--product-image-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 10px;
+  }
+
+  .snc-plp--product-image-link {
+    display: block;
+    width: 100%;
+    height: 100%;
+    position: relative;
+  }
+
+  .snc-plp--product-main-image,
+  .snc-plp--product-hover-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    transition: opacity 0.3s ease;
+  }
+
+  .snc-plp--product-image-wrapper.has-landscape .snc-plp--product-main-image,
+  .snc-plp--product-image-wrapper.has-landscape .snc-plp--product-hover-image {
+    object-fit: contain;
+    background: #f5f5f5;
+  }
+
+  .snc-plp--product-hover-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+  }
+
+  .snc-plp--product-image-wrapper:hover .snc-plp--product-main-image {
+    opacity: 0;
+  }
+
+  .snc-plp--product-image-wrapper:hover .snc-plp--product-hover-image {
+    opacity: 1;
+  }
+
+  .snc-plp--favorite-button {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    z-index: 10;
+    width: 23px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .snc-plp--favorite-button:hover {
+    transform: scale(1.1);
+    opacity: 0.8;
+  }
+
+  .snc-plp--favorite-icon {
+    width: 23px;
+    height: 20px;
+    display: block;
+    object-fit: contain;
+  }
+
+  .snc-plp--favorite-button.is-active {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232A4432'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+  }
+
+  .snc-plp--favorite-button.is-active .snc-plp--favorite-icon {
+    opacity: 0;
+  }
+
+  .snc-plp--product-footer {
+    position: absolute;
+    bottom: 30px;
+    left: 20px;
+    right: 20px;
+    height: 54px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .snc-plp--product-info {
+    flex: 1;
+    pointer-events: auto;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    padding-right: 60px;
+  }
+
+  .snc-plp--product-card:hover .snc-plp--product-info {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  .snc-plp--product-title-link {
+    text-decoration: none;
+    display: block;
+  }
+
+  .snc-plp--product-title {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 16px;
+    font-weight: normal;
+    color: #2A4432;
+    margin: 0 0 6px 0;
+    line-height: 1.2;
+    min-height: 1.2em;
+  }
+
+  .snc-plp--product-title:empty::before {
+    content: attr(data-fallback-title);
+    color: #2A4432;
+  }
+
+  .snc-plp--product-price-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .snc-plp--product-compare-price {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    color: rgba(0, 0, 0, 0.4);
+    text-decoration: line-through;
+  }
+
+  .snc-plp--product-price {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    font-weight: normal;
+    color: #000000;
+  }
+
+  .snc-plp--add-container {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    z-index: 2;
+  }
+
+  .snc-plp--add-wrapper {
+    display: flex;
+    align-items: center;
+    background: #ffffff;
+    border-radius: 1000px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .snc-plp--sizes-inline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    max-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    opacity: 0;
+    transition: max-width 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
+                opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .snc-plp--sizes-inline::-webkit-scrollbar {
+    display: none;
+  }
+
+  .snc-plp--add-container:hover .snc-plp--sizes-inline {
+    max-width: 400px;
+    padding: 0 8px 0 16px;
+    opacity: 1;
+  }
+
+  .snc-plp--add-button {
+    width: 49px;
+    height: 49px;
+    border-radius: 50%;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 2;
+    transition: width 0.3s ease, border-radius 0.3s ease, background-color 0.3s ease;
+    overflow: hidden;
+  }
+
+  .snc-plp--plus-icon {
+    width: 18px;
+    height: 18px;
+    display: block;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+
+  .snc-plp--size-option {
+    background: none;
+    border: none;
+    padding: 6px 4px;
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 16px;
+    font-weight: 700;
+    color: #2A4432;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    line-height: 1;
+    white-space: nowrap;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .snc-plp--size-option:hover:not(:disabled) {
+    background: rgba(42, 68, 50, 0.1);
+    transform: scale(1.05);
+  }
+
+  .snc-plp--size-option:active:not(:disabled) {
+    background: rgba(42, 68, 50, 0.2);
+    transform: scale(0.95);
+  }
+
+  .snc-plp--size-option:disabled {
+    display: none;
+  }
+
+  .snc-plp--check-icon {
+    width: 18px;
+    height: 18px;
+    display: block;
+  }
+
+  .snc-plp--single-variant .snc-plp--add-button::after {
+    content: 'Agregar';
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 16px;
+    font-weight: 700;
+    color: #2A4432;
+    line-height: 1;
+    white-space: nowrap;
+    display: none;
+  }
+
+  .snc-plp--single-variant .snc-plp--add-container:hover .snc-plp--add-button {
+    width: 110px;
+    border-radius: 100px;
+  }
+
+  .snc-plp--single-variant .snc-plp--add-container:hover .snc-plp--plus-icon {
+    display: none;
+  }
+
+  .snc-plp--single-variant .snc-plp--add-container:hover .snc-plp--add-button::after {
+    display: block;
+  }
+
+  .snc-plp--add-container.is-success .snc-plp--sizes-inline,
+  .snc-plp--add-container.is-success:hover .snc-plp--sizes-inline {
+    max-width: 0 !important;
+    padding: 0 !important;
+    opacity: 0 !important;
+  }
+
+  /* ── Desktop layout (min-width: 1025px) ── */
+  @media (min-width: 1025px) {
+    /* Desactiva el scroll-jacking */
+    .snc-showcase--scroller {
+      height: auto !important;
+    }
+
+    .snc-showcase--pin {
+      position: relative !important;
+      top: auto !important;
+      height: auto !important;
+    }
+
+    /* Frames: alto = viewport menos header, ancho = contenedor normal */
+    .snc-showcase--frames {
+      height: calc(100vh - var(--snc-header-height, 80px));
+    }
+
+    /* Solo el frame activo es visible */
+    .snc-showcase--frame {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+    }
+
+    .snc-showcase--frame.is-active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition-delay: 0s, 0s;
+    }
+
+    /* Tres columnas en fila con gap; la fila estira a toda la altura del frame */
+    .snc-showcase--main {
+      align-items: stretch;
+      height: 100%;
+    }
+
+    /* Columna central: imagen-tarjeta alta que llena todo el frame */
+    .snc-showcase--col-center {
+      flex: 1 1 auto;
+      height: 100%;
+      min-height: 0;
+      border-radius: 12px;
+    }
+
+    .snc-showcase--center-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Columnas laterales: ancho fijo igual al de una tarjeta de carousel (~300px),
+       alto = 100% del frame para que el card pueda alinearse arriba o abajo */
+    .snc-showcase--col-side {
+      flex: 0 0 300px;
+      width: 300px;
+      height: 100%;
+      min-height: 0;
+    }
+
+    /* Tarjeta izquierda: card arriba */
+    .snc-showcase--col-left {
+      justify-content: flex-start;
+    }
+
+    /* Tarjeta derecha: card abajo */
+    .snc-showcase--col-right {
+      justify-content: flex-end;
+    }
+
+    /* La tarjeta ocupa la altura estándar del carousel (420px) */
+    .snc-showcase--product-wrapper {
+      width: 100%;
+      height: 420px;
+      min-height: 420px;
+    }
+  }
+
+  @media (max-width: 990px) {
+    .snc-showcase--root {
+      margin-bottom: 60px;
+      --snc-showcase-bottom-gap: 0px;
+      height: auto !important;
+    }
+    
+    /* Header fijo en móvil */
+    .snc-showcase--header {
+      position: relative !important;
+      margin-bottom: 30px;
+      flex-shrink: 0;
+    }
+    
+    /* Activar sticky y scroll horizontal en móvil */
+    .snc-showcase--scroller {
+      /* La altura se define en JS */
+      position: relative !important;
+    }
+    
+    .snc-showcase--pin {
+      position: sticky !important;
+      top: 0 !important;
+      height: 100vh !important;
+      transform: none !important;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    
+    .snc-showcase--frames {
+      position: relative !important;
+      height: 100% !important;
+      display: flex !important;
+      flex-direction: row !important;
+      width: 100% !important;
+      will-change: transform;
+      overflow: visible !important;
+    }
+    
+    .snc-showcase--frame {
+      position: relative !important;
+      flex: 0 0 auto !important;
+      width: auto !important;
+      height: 100% !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+      transform: none !important;
+      filter: none !important;
+      transition: none !important;
+      display: flex !important;
+      inset: auto !important;
+    }
+    
+    .snc-showcase--main {
+      flex-direction: row !important;
+      gap: 0 !important;
+      height: 100%;
+      width: auto !important;
+    }
+    
+    /* Orden: tarjeta izquierda, imagen central, tarjeta derecha */
+    .snc-showcase--col-left {
+      order: 1;
+    }
+    .snc-showcase--col-center {
+      order: 2;
+    }
+    .snc-showcase--col-right {
+      order: 3;
+    }
+    
+    .snc-showcase--col-side, .snc-showcase--col-center {
+      height: 100% !important;
+      min-height: 100% !important;
+      width: 85vw !important;
+      flex: 0 0 85vw !important;
+      max-width: 85vw !important;
+      max-height: none;
+      margin-right: 16px !important;
+    }
+    
+    .snc-showcase--col-side {
+      justify-content: flex-start;
+    }
+    
+    .snc-showcase--product-wrapper {
+      height: 100% !important;
+      min-height: 100% !important;
+    }
+    
+    .snc-showcase--col-center {
+      min-height: 100% !important;
+    }
+    
+    .snc-plp--add-wrapper {
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+    .snc-plp--add-button {
+      width: 40px;
+      height: 40px;
+    }
+    .snc-plp--plus-icon {
+      width: 14px;
+      height: 14px;
+    }
+    .snc-plp--sizes-inline {
+      gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .snc-plp--add-container:hover .snc-plp--sizes-inline {
+      max-width: 300px;
+    }
+  }
+</style>
+
+<div 
+  class="snc-showcase--root" 
+  data-section-id="{{ section.id }}" 
+  style="--snc-showcase-height: {{ section_height }}px; --snc-product-height: {{ product_height }}%; --snc-showcase-frames: {{ total_frames }};"
+>
+  <div class="snc-showcase--scroller" data-total-frames="{{ total_frames }}">
+    <div class="snc-showcase--pin">
+      <div class="snc-showcase--header">
+        {%- if subtitle != blank -%}
+          <div class="snc-showcase--subtitle">{{ subtitle | escape }}</div>
+        {%- endif -%}
+        {%- if title != blank -%}
+          {%- if collection != blank -%}
+            <a href="{{ collection.url }}" class="snc-showcase--title-link">
+              <h2 class="snc-showcase--title">{{ title | escape }}</h2>
+            </a>
+          {%- else -%}
+            <h2 class="snc-showcase--title">{{ title | escape }}</h2>
+          {%- endif -%}
+        {%- endif -%}
+      </div>
+
+      <div class="snc-showcase--frames">
+        {%- if section.blocks.size > 0 -%}
+          {%- for block in section.blocks limit: 3 -%}
+            {%- assign left_product_block = block.settings.left_product -%}
+            {%- assign center_image_block = block.settings.center_image -%}
+            {%- assign center_collection = collections[block.settings.center_collection] -%}
+            {%- assign center_product_block = block.settings.center_product -%}
+            {%- assign center_type_block = block.settings.center_type | default: 'image' -%}
+            {%- assign right_product_block = block.settings.right_product -%}
+            <div class="snc-showcase--frame{% if forloop.first %} is-active{% endif %}" data-frame-index="{{ forloop.index0 }}">
+              <div class="snc-showcase--main">
+                <div class="snc-showcase--col snc-showcase--col-side snc-showcase--col-left">
+                  <div class="snc-showcase--product-wrapper">
+                    {%- if left_product_block != blank -%}
+                      {% render 'snc-plp-product-card', product: left_product_block %}
+                      <script type="application/json" data-product-json>
+                        {
+                          "id": {{ left_product_block.id }},
+                          "options": {{ left_product_block.options | json }},
+                          "variants": [
+                            {%- for variant in left_product_block.variants -%}
+                              {
+                                "id": {{ variant.id }},
+                                "options": {{ variant.options | json }},
+                                "image": {% if variant.featured_image %}{{ variant.featured_image | image_url: width: 600 | json }}{% else %}null{% endif %},
+                                "available": {{ variant.available }}
+                              }{% unless forloop.last %},{% endunless %}
+                            {%- endfor -%}
+                          ]
+                        }
+                      </script>
+                    {%- else -%}
+                      {% render 'snc-plp-product-card' %}
+                    {%- endif -%}
+                  </div>
+                </div>
+
+                <div class="snc-showcase--col snc-showcase--col-center">
+                  {%- if center_type_block == 'product' -%}
+                    {%- if center_product_block != blank -%}
+                      {% render 'snc-plp-product-card', product: center_product_block %}
+                      <script type="application/json" data-product-json>
+                        {
+                          "id": {{ center_product_block.id }},
+                          "options": {{ center_product_block.options | json }},
+                          "variants": [
+                            {%- for variant in center_product_block.variants -%}
+                              {
+                                "id": {{ variant.id }},
+                                "options": {{ variant.options | json }},
+                                "image": {% if variant.featured_image %}{{ variant.featured_image | image_url: width: 600 | json }}{% else %}null{% endif %},
+                                "available": {{ variant.available }}
+                              }{% unless forloop.last %},{% endunless %}
+                            {%- endfor -%}
+                          ]
+                        }
+                      </script>
+                    {%- else -%}
+                      {% render 'snc-plp-product-card' %}
+                    {%- endif -%}
+                  {%- else -%}
+                    {%- if center_collection != blank -%}
+                      <a href="{{ center_collection.url }}" class="snc-showcase--center-link">
+                    {%- endif -%}
+                    {%- if center_image_block != blank -%}
+                      <img 
+                        src="{{ center_image_block | image_url: width: 800 }}" 
+                        alt="{{ center_image_block.alt | escape }}" 
+                        class="snc-showcase--center-image"
+                        loading="lazy"
+                      >
+                    {%- else -%}
+                      {{ 'image' | placeholder_svg_tag: 'placeholder-svg' }}
+                    {%- endif -%}
+                    {%- if center_collection != blank -%}
+                      </a>
+                    {%- endif -%}
+                  {%- endif -%}
+                </div>
+
+                <div class="snc-showcase--col snc-showcase--col-side snc-showcase--col-right">
+                  <div class="snc-showcase--product-wrapper">
+                    {%- if right_product_block != blank -%}
+                      {% render 'snc-plp-product-card', product: right_product_block %}
+                      <script type="application/json" data-product-json>
+                        {
+                          "id": {{ right_product_block.id }},
+                          "options": {{ right_product_block.options | json }},
+                          "variants": [
+                            {%- for variant in right_product_block.variants -%}
+                              {
+                                "id": {{ variant.id }},
+                                "options": {{ variant.options | json }},
+                                "image": {% if variant.featured_image %}{{ variant.featured_image | image_url: width: 600 | json }}{% else %}null{% endif %},
+                                "available": {{ variant.available }}
+                              }{% unless forloop.last %},{% endunless %}
+                            {%- endfor -%}
+                          ]
+                        }
+                      </script>
+                    {%- else -%}
+                      {% render 'snc-plp-product-card' %}
+                    {%- endif -%}
+                  </div>
+                </div>
+              </div>
+            </div>
+          {%- endfor -%}
+        {%- else -%}
+          <div class="snc-showcase--frame is-active" data-frame-index="0">
+            <div class="snc-showcase--main">
+              <div class="snc-showcase--col snc-showcase--col-side snc-showcase--col-left">
+                <div class="snc-showcase--product-wrapper">
+                  {% render 'snc-plp-product-card' %}
+                </div>
+              </div>
+
+              <div class="snc-showcase--col snc-showcase--col-center">
+                {{ 'image' | placeholder_svg_tag: 'placeholder-svg' }}
+              </div>
+
+              <div class="snc-showcase--col snc-showcase--col-side snc-showcase--col-right">
+                <div class="snc-showcase--product-wrapper">
+                  {% render 'snc-plp-product-card' %}
+                </div>
+              </div>
+            </div>
+          </div>
+        {%- endif -%}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const section = document.querySelector('[data-section-id="{{ section.id }}"]');
+  if (!section) return;
+  const header = section.querySelector('.snc-showcase--header');
+
+  const updateHeaderHeight = () => {
+    if (!header) return;
+    const h = header.getBoundingClientRect().height;
+    section.style.setProperty('--snc-showcase-header', `${h}px`);
+  };
+  updateHeaderHeight();
+
+  /* Scroll storytelling: avanza frames mientras se hace scroll */
+  (function setupShowcaseScroll(section) {
+    const frames = section.querySelectorAll('.snc-showcase--frame');
+    if (!frames || frames.length <= 1) return;
+    
+    const checkIsMobile = () => window.innerWidth <= 990;
+    let isMobile = checkIsMobile();
+    
+    // Sistema de cambio de frames en móvil
+    let mobileScrollHandler = null;
+    
+    const setupMobileScroll = () => {
+      // Limpiar listeners anteriores si existen
+      if (mobileScrollHandler) {
+        window.removeEventListener('scroll', mobileScrollHandler, { passive: true });
+      }
+      if (desktopScrollHandler) {
+        window.removeEventListener('scroll', desktopScrollHandler, { passive: true });
+      }
+
+      // Configurar altura del scroller para permitir scroll vertical
+      // Altura = 100vh * numero de frames
+      scroller.style.height = `${frames.length * 150}vh`;
+      
+      const framesContainer = section.querySelector('.snc-showcase--frames');
+      
+      const handleScroll = () => {
+        const rect = scroller.getBoundingClientRect();
+        const winH = window.innerHeight;
+        const totalDist = scroller.offsetHeight - winH;
+        
+        let scrolled = -rect.top;
+        if (scrolled < 0) scrolled = 0;
+        if (scrolled > totalDist) scrolled = totalDist;
+        
+        // Calcular progreso (0 a 1)
+        const progress = totalDist > 0 ? scrolled / totalDist : 0;
+        
+        // Mover contenedor horizontalmente
+        // Calcular ancho total desplazable
+        const scrollWidth = framesContainer.scrollWidth;
+        const clientWidth = framesContainer.clientWidth;
+        const maxTranslate = scrollWidth - clientWidth;
+        
+        const translateX = progress * maxTranslate;
+        
+        if (framesContainer) {
+          framesContainer.style.transform = `translateX(-${translateX}px)`;
+        }
+      };
+      
+      mobileScrollHandler = handleScroll;
+      window.addEventListener('scroll', () => requestAnimationFrame(handleScroll), { passive: true });
+      handleScroll();
+    };
+    
+    // Desktop: scroll storytelling original
+    const scroller = section.querySelector('.snc-showcase--scroller');
+    const pin = section.querySelector('.snc-showcase--pin');
+    if (!scroller || !pin) return;
+    
+    let desktopScrollHandler = null;
+    let desktopResizeHandler = null;
+    let currentFrame = 0;
+    let start = 0;
+    let end = 0;
+    
+    const getGlobalHeaderHeight = () => {
+      const globalHeader = document.querySelector('.custom-header') || document.querySelector('header');
+      return globalHeader ? globalHeader.getBoundingClientRect().height : 0;
+    };
+
+    const updateEffectiveHeights = () => {
+      if (checkIsMobile()) return;
+      
+      const styles = getComputedStyle(section);
+      const targetContent = parseFloat(styles.getPropertyValue('--snc-showcase-height')) || 700;
+      const bottomGap = parseFloat(styles.getPropertyValue('--snc-showcase-bottom-gap')) || 40;
+      const headerHeight = header ? header.getBoundingClientRect().height : 0;
+      const globalHeaderHeight = getGlobalHeaderHeight();
+      const available = window.innerHeight - globalHeaderHeight - bottomGap;
+
+      const minHeight = 300;
+      const safeContent = Math.min(
+        targetContent,
+        Math.max(minHeight, available - headerHeight)
+      );
+      const effective = safeContent + headerHeight;
+
+      section.style.setProperty('--snc-showcase-header', `${headerHeight}px`);
+      section.style.setProperty('--snc-showcase-content', `${safeContent}px`);
+      section.style.setProperty('--snc-showcase-effective', `${effective}px`);
+    };
+
+    const setFrame = (index) => {
+      // Asegurar que solo un frame esté activo a la vez
+      frames.forEach((frame, idx) => {
+        if (idx === index) {
+          frame.classList.add('is-active');
+        } else {
+          frame.classList.remove('is-active');
+        }
+      });
+    };
+
+    const recalc = () => {
+      if (checkIsMobile()) return;
+      updateEffectiveHeights();
+      const rect = scroller.getBoundingClientRect();
+      const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+      const pinHeight = pin.offsetHeight;
+      start = scrollTop + rect.top;
+      end = start + scroller.offsetHeight - pinHeight;
+      if (end <= start) end = start + 1; /* prevenir división por cero */
+    };
+
+    const setupDesktopScroll = () => {
+      // Limpiar listeners anteriores si existen
+      if (desktopScrollHandler) {
+        window.removeEventListener('scroll', desktopScrollHandler, { passive: true });
+      }
+      if (mobileScrollHandler) {
+        window.removeEventListener('scroll', mobileScrollHandler, { passive: true });
+      }
+      
+      // Reset mobile styles
+      scroller.style.height = '';
+      const framesContainer = section.querySelector('.snc-showcase--frames');
+      if (framesContainer) framesContainer.style.transform = '';
+      
+      if (desktopResizeHandler) {
+        window.removeEventListener('resize', desktopResizeHandler);
+      }
+      
+      currentFrame = 0;
+      
+      const onScroll = () => {
+        if (checkIsMobile()) return;
+        const scrollY = window.pageYOffset || document.documentElement.scrollTop;
+        if (scrollY <= start) {
+          if (currentFrame !== 0) { currentFrame = 0; setFrame(currentFrame); }
+          return;
+        }
+        if (scrollY >= end) {
+          const last = frames.length - 1;
+          if (currentFrame !== last) { currentFrame = last; setFrame(currentFrame); }
+          return;
+        }
+        const progress = Math.min(Math.max((scrollY - start) / (end - start), 0), 1);
+        const rawStage = progress * frames.length;
+        let nextFrame = Math.floor(rawStage);
+        if (nextFrame >= frames.length) nextFrame = frames.length - 1;
+
+        if (nextFrame !== currentFrame) {
+          currentFrame = nextFrame;
+          setFrame(currentFrame);
+        }
+      };
+      
+      desktopScrollHandler = onScroll;
+      desktopResizeHandler = () => { 
+        recalc(); 
+        onScroll(); 
+      };
+      
+      recalc();
+      setFrame(0);
+      onScroll();
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', desktopResizeHandler);
+    };
+    
+    // Inicializar según el tamaño de pantalla
+    const init = () => {
+      isMobile = checkIsMobile();
+      if (isMobile) {
+        setupMobileScroll();
+      } else {
+        setupDesktopScroll();
+      }
+    };
+    
+    // Manejar cambios de tamaño
+    let resizeTimeout;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(() => {
+        const newIsMobile = checkIsMobile();
+        if (newIsMobile !== isMobile) {
+          // Limpiar todo
+          if (mobileScrollHandler) {
+            window.removeEventListener('scroll', mobileScrollHandler, { passive: true });
+            mobileScrollHandler = null;
+          }
+          if (mobileObserver) {
+            frames.forEach(frame => mobileObserver.unobserve(frame));
+            mobileObserver = null;
+          }
+          if (desktopScrollHandler) {
+            window.removeEventListener('scroll', desktopScrollHandler, { passive: true });
+            desktopScrollHandler = null;
+          }
+          if (desktopResizeHandler) {
+            window.removeEventListener('resize', desktopResizeHandler);
+            desktopResizeHandler = null;
+          }
+          init();
+        }
+      }, 100);
+    });
+    
+    init();
+  })(section);
+
+  // Funciones de carrito y producto (copiadas de PLP para funcionalidad autónoma)
+  function updateCartCount() {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/cart.js', true);
+    xhr.setRequestHeader('Accept', 'application/json');
+    
+    xhr.onload = function() {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const cartData = JSON.parse(xhr.responseText);
+          const itemCount = cartData.item_count;
+          
+          document.querySelectorAll('.custom-header--cart-count').forEach(function(countEl) {
+            if (itemCount > 0) {
+              countEl.textContent = itemCount;
+              countEl.style.display = 'flex';
+              countEl.classList.remove('is-bumping');
+              void countEl.offsetWidth;
+              countEl.classList.add('is-bumping');
+            } else {
+              countEl.style.display = 'none';
+            }
+          });
+          
+          if (typeof window.updateSideCart === 'function') {
+            window.updateSideCart();
+          }
+        } catch(e) {}
+      }
+    };
+    xhr.send();
+  }
+
+  function getColorHex(name) {
+    if (!name) return '#CCCCCC';
+    name = name.toLowerCase();
+    if (name.includes('negro') || name.includes('black')) return '#000000';
+    if (name.includes('blanco') || name.includes('white')) return '#FFFFFF';
+    if (name.includes('rojo') || name.includes('red')) return '#DB0A0A';
+    if (name.includes('verde') || name.includes('green')) return '#20451B';
+    if (name.includes('azul') || name.includes('blue')) return '#2DB1D9';
+    if (name.includes('beige') || name.includes('nude')) return '#F5F5DC';
+    if (name.includes('café') || name.includes('cafe') || name.includes('brown')) return '#8B4513';
+    if (name.includes('gris') || name.includes('gray')) return '#808080';
+    if (name.includes('morado') || name.includes('purple')) return '#800080';
+    if (name.includes('naranja') || name.includes('orange')) return '#FF8C00';
+    if (name.includes('rosa') || name.includes('pink')) return '#F192F4';
+    if (name.includes('amarillo') || name.includes('yellow')) return '#E9E70F';
+    if (name.includes('olivo')) return '#829F7C';
+    if (name.includes('miel')) return '#EB7C1D';
+    if (name.includes('plateado') || name.includes('silver')) return '#9E9A9A';
+    return '#CCCCCC';
+  }
+
+  function attachProductCardListeners(section) {
+    const productCards = section.querySelectorAll('.snc-plp--product-card');
+    const checkSVG = `<svg class="snc-plp--check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+    
+    section.querySelectorAll('.snc-plp--add-container').forEach(function(container) {
+      container.addEventListener('click', function(e) {
+        e.preventDefault();
+      }, { capture: false });
+    });
+    
+    function showAddedFeedback(card) {
+      try {
+        const button = card.querySelector('.snc-plp--add-button');
+        const sizesInline = card.querySelector('.snc-plp--sizes-inline');
+        const addContainer = card.querySelector('.snc-plp--add-container');
+        
+        if (sizesInline) {
+          sizesInline.style.maxWidth = '0';
+          sizesInline.style.padding = '0';
+          sizesInline.style.opacity = '0';
+        }
+        
+        if (button) {
+          const plusIcon = button.querySelector('.snc-plp--plus-icon');
+          if (plusIcon) plusIcon.style.display = 'none';
+          button.insertAdjacentHTML('beforeend', checkSVG);
+          button.style.backgroundColor = '#2A4432';
+        }
+        
+        if (addContainer) addContainer.classList.add('is-success');
+        
+        setTimeout(() => {
+          try {
+            if (button) {
+              const checkIcon = button.querySelector('.snc-plp--check-icon');
+              if (checkIcon) checkIcon.remove();
+              const plusIcon = button.querySelector('.snc-plp--plus-icon');
+              if (plusIcon) plusIcon.style.display = '';
+              button.style.backgroundColor = '';
+            }
+            if (sizesInline) {
+              sizesInline.style.maxWidth = '';
+              sizesInline.style.padding = '';
+              sizesInline.style.opacity = '';
+            }
+            if (addContainer) addContainer.classList.remove('is-success');
+          } catch (e) {}
+        }, 2000);
+      } catch (error) {}
+    }
+    
+    function addToCart(variantId, card, buttonEl) {
+      if (!variantId) return;
+      const numericVariantId = parseInt(variantId, 10);
+      if (isNaN(numericVariantId)) return;
+      
+      if (buttonEl) {
+        buttonEl.disabled = true;
+        buttonEl.style.opacity = '0.5';
+      }
+      
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/cart/add.js', true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.setRequestHeader('Accept', 'application/json');
+      
+      xhr.onload = function() {
+        showAddedFeedback(card);
+        setTimeout(() => updateCartCount(), 300);
+        if (buttonEl) {
+          buttonEl.disabled = false;
+          buttonEl.style.opacity = '';
+        }
+      };
+      
+      xhr.onerror = function() {
+        showAddedFeedback(card);
+        if (buttonEl) {
+          buttonEl.disabled = false;
+          buttonEl.style.opacity = '';
+        }
+      };
+      
+      xhr.send(JSON.stringify({ items: [{ id: numericVariantId, quantity: 1 }] }));
+    }
+    
+    productCards.forEach(function(card) {
+      const addButton = card.querySelector('.snc-plp--add-button');
+      const sizeOptions = card.querySelectorAll('.snc-plp--size-option');
+      const addContainer = card.querySelector('.snc-plp--add-container');
+      const sizesInline = card.querySelector('.snc-plp--sizes-inline');
+
+      // Intentar obtener datos del producto (JSON inyectado)
+      let productData = null;
+      if (card.nextElementSibling && card.nextElementSibling.tagName === 'SCRIPT' && card.nextElementSibling.hasAttribute('data-product-json')) {
+         try { productData = JSON.parse(card.nextElementSibling.textContent); } catch(e){}
+      }
+
+      // Si hay un solo color disponible, mostrar la imagen de ese color
+      if (productData) {
+         const colorIndex = productData.options.findIndex(o => /color|colour/i.test(o));
+         if (colorIndex > -1) {
+            const availableVariants = productData.variants.filter(v => v.available);
+            const availableColors = [...new Set(availableVariants.map(v => v.options[colorIndex]))];
+            
+            if (availableColors.length === 1) {
+               const variantWithImage = availableVariants.find(v => v.options[colorIndex] === availableColors[0] && v.image && v.image !== 'null');
+               if (variantWithImage) {
+                  const mainImg = card.querySelector('.snc-plp--product-main-image');
+                  if (mainImg) {
+                     mainImg.src = variantWithImage.image;
+                     mainImg.removeAttribute('srcset');
+                  }
+               }
+            }
+         }
+      }
+
+      // Lógica avanzada: Talla -> Color -> Agregar
+      if (productData && sizeOptions.length > 0) {
+         const sizeIndex = productData.options.findIndex(o => /talla|size|tamaño/i.test(o));
+         const colorIndex = productData.options.findIndex(o => /color|colour/i.test(o));
+         
+         if (sizeIndex > -1 && colorIndex > -1) {
+            // Guardar HTML original de tallas para restaurar
+            const originalSizesHTML = sizesInline.innerHTML;
+            
+            // Resetear al salir del mouse
+            if (addContainer) {
+              addContainer.addEventListener('mouseleave', () => {
+                setTimeout(() => {
+                  if (!addContainer.matches(':hover')) {
+                    sizesInline.innerHTML = originalSizesHTML;
+                    attachSizeListeners(); // Re-adjuntar listeners a las tallas restauradas
+                  }
+                }, 300);
+              });
+            }
+
+            function attachSizeListeners() {
+              const currentSizeOptions = card.querySelectorAll('.snc-plp--size-option');
+              currentSizeOptions.forEach(option => {
+                option.onclick = function(e) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  
+                  const selectedSize = this.textContent.trim();
+                  
+                  // Filtrar variantes que tienen esta talla
+                  const availableVariants = productData.variants.filter(v => v.options[sizeIndex] === selectedSize && v.available);
+                  
+                  if (availableVariants.length === 0) return;
+
+                  // Generar HTML de colores
+                  let colorsHTML = '';
+                  availableVariants.forEach(v => {
+                    const colorName = v.options[colorIndex];
+                    
+                    let backgroundStyle = '';
+                    const parts = colorName.split(/\s*(?:-|\/| y )\s*/i).filter(p => p && p.trim());
+                    
+                    if (parts.length >= 2) {
+                       const c1 = getColorHex(parts[0]);
+                       const c2 = getColorHex(parts[1]);
+                       if (c1 !== '#CCCCCC' && c2 !== '#CCCCCC') {
+                          backgroundStyle = `background: linear-gradient(90deg, ${c1} 0 50%, ${c2} 50% 100%);`;
+                       } else {
+                          backgroundStyle = `background-color: ${getColorHex(colorName)};`;
+                       }
+                    } else {
+                       backgroundStyle = `background-color: ${getColorHex(colorName)};`;
+                    }
+
+                    colorsHTML += `
+                      <button class="snc-plp--size-option snc-plp--color-option" 
+                              data-variant-id="${v.id}" 
+                              data-image="${v.image || ''}"
+                              title="${colorName}"
+                              style="width: 24px; height: 24px; min-width: 24px; padding: 0; border-radius: 50%; ${backgroundStyle} border: 1px solid #e5e5e5; margin: 0 4px;">
+                      </button>
+                    `;
+                  });
+
+                  // Reemplazar contenido
+                  sizesInline.innerHTML = colorsHTML;
+                  
+                  // Adjuntar listeners a los nuevos colores
+                  const colorButtons = sizesInline.querySelectorAll('.snc-plp--color-option');
+                  colorButtons.forEach(btn => {
+                    btn.onclick = function(evt) {
+                      evt.preventDefault();
+                      evt.stopPropagation();
+                      const vId = this.dataset.variantId;
+                      const vImg = this.dataset.image;
+                      
+                      // Cambiar imagen de tarjeta si existe
+                      if (vImg && vImg !== 'null') {
+                        const mainImg = card.querySelector('.snc-plp--product-main-image');
+                        if (mainImg) mainImg.src = vImg;
+                      }
+                      
+                      addToCart(vId, card, this);
+                    };
+                  });
+                };
+              });
+            }
+            
+            // Iniciar listeners
+            attachSizeListeners();
+            
+            // Manejar botón +
+            if (addButton) {
+              addButton.onclick = function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                return false;
+              };
+            }
+            
+            return; // Salir para no aplicar lógica por defecto
+         }
+      }
+
+      if (sizeOptions.length > 0) {
+        sizeOptions.forEach(function(option) {
+          option.onclick = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (this.disabled) return false;
+            addToCart(this.getAttribute('data-variant-id'), card, this);
+            return false;
+          };
+        });
+        if (addButton) {
+          addButton.onclick = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            return false;
+          };
+        }
+      } else if (addButton) {
+        card.classList.add('snc-plp--single-variant');
+        addButton.onclick = function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          const productHandle = card.dataset.productHandle;
+          if (!productHandle) return false;
+          fetch('/products/' + productHandle + '.js')
+            .then(response => response.json())
+            .then(productData => {
+              const variant = productData.variants.find(v => v.available) || productData.variants[0];
+              if (variant) addToCart(variant.id, card, addButton);
+            });
+          return false;
+        };
+      }
+    });
+  }
+
+  function initWishlist(section) {
+    const STORAGE_KEY = 'snc_favorites';
+    const btns = section.querySelectorAll('.snc-plp--favorite-button');
+
+    function getFavorites() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveFavorites(list) {
+      try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    function updateHeaderCount(count) {
+      // Actualizar badge en header desktop
+      const wishlistLink = document.querySelector('.custom-header--wishlist');
+      if (wishlistLink) {
+      let badge = wishlistLink.querySelector('.custom-header--wishlist-count');
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'custom-header--wishlist-count';
+        wishlistLink.appendChild(badge);
+      }
+      badge.textContent = count;
+      badge.style.display = count > 0 ? 'flex' : 'none';
+      badge.classList.remove('is-bumping');
+      void badge.offsetWidth;
+      badge.classList.add('is-bumping');
+      }
+      
+      // Actualizar badge en menú lateral móvil
+      const burgerWishlistBadge = document.querySelector('.custom-header--burger-wishlist-count');
+      if (burgerWishlistBadge) {
+        burgerWishlistBadge.textContent = count;
+        burgerWishlistBadge.style.display = count > 0 ? 'flex' : 'none';
+      }
+    }
+
+    function renderState() {
+      const favs = getFavorites();
+      btns.forEach(btn => {
+        const handle = btn.dataset.favoriteHandle;
+        if (handle && favs.includes(handle)) {
+          btn.classList.add('is-active');
+        } else {
+          btn.classList.remove('is-active');
+        }
+      });
+      updateHeaderCount(favs.length);
+    }
+
+    btns.forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        const handle = this.dataset.favoriteHandle;
+        if (!handle) return;
+        const favs = getFavorites();
+        const idx = favs.indexOf(handle);
+        if (idx >= 0) {
+          favs.splice(idx, 1);
+        } else {
+          favs.push(handle);
+        }
+        saveFavorites(favs);
+        renderState();
+      });
+    });
+
+    renderState();
+  }
+
+  attachProductCardListeners(section);
+  initWishlist(section);
+});
+</script>

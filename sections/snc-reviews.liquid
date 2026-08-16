@@ -1,0 +1,512 @@
+{%- liquid
+  assign card_height_tall = section.settings.card_height | default: 640
+  assign card_height_short = card_height_tall | times: 0.8 | round
+
+  assign mobile_card_height_tall = card_height_tall | times: 0.6 | round
+  assign mobile_card_height_short = mobile_card_height_tall | times: 0.8 | round
+  
+  # Asegurar que siempre tengamos un número par de tarjetas para el layout
+  assign total_blocks = section.blocks.size
+  assign blocks_modulo = total_blocks | modulo: 2
+  assign needs_padding = false
+  if blocks_modulo == 1
+    assign needs_padding = true
+    assign total_blocks = total_blocks | plus: 1
+  endif
+  
+  # Calcular cuántas columnas completas tenemos
+  assign total_columns = total_blocks | divided_by: 2
+  
+  # Configuración para animación suave - duplicamos suficientes veces para cubrir el ancho
+  assign duplication_count = 6
+  assign animation_end = 100.0 | divided_by: duplication_count
+-%}
+
+{% schema %}
+{
+  "name": "SNC Reviews",
+  "class": "section--snc-reviews",
+  "settings": [
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "Subtítulo",
+      "default": "LO QUE DICEN DE NOSOTROS"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Título",
+      "default": "Reseñas"
+    },
+    {
+      "type": "range",
+      "id": "card_height",
+      "min": 400,
+      "max": 800,
+      "step": 10,
+      "unit": "px",
+      "label": "Altura de la tarjeta alta",
+      "default": 640
+    },
+    {
+      "type": "range",
+      "id": "horizontal_gap",
+      "min": 0,
+      "max": 50,
+      "step": 5,
+      "unit": "px",
+      "label": "Espaciado horizontal",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "vertical_gap",
+      "min": 0,
+      "max": 50,
+      "step": 5,
+      "unit": "px",
+      "label": "Espaciado vertical",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "speed",
+      "min": 10,
+      "max": 100,
+      "step": 5,
+      "unit": "s",
+      "label": "Velocidad de animación",
+      "default": 40
+    },
+    {
+      "type": "checkbox",
+      "id": "pause_on_hover",
+      "label": "Pausar animación al pasar el mouse",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_fade",
+      "label": "Mostrar desvanecido en bordes",
+      "default": true
+    }
+  ],
+  "blocks": [
+    {
+      "type": "review",
+      "name": "Reseña",
+      "limit": 20,
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Imagen"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Título",
+          "default": "Título de la reseña"
+        },
+        {
+          "type": "textarea",
+          "id": "text",
+          "label": "Reseña",
+          "default": "Texto de la reseña..."
+        },
+        {
+          "type": "range",
+          "id": "rating",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "label": "Estrellas",
+          "default": 5
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "SNC Reviews"
+    }
+  ]
+}
+{% endschema %}
+
+<style>
+  .snc-reviews--root {
+    margin: 60px 0;
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    z-index: 5;
+    background: #fff;
+  }
+
+  .snc-reviews--header {
+    text-align: center;
+    margin-bottom: 40px;
+    padding: 0 20px;
+  }
+
+  .snc-reviews--subtitle {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    color: #2A4432;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 0 0 10px 0;
+  }
+
+  .snc-reviews--title {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 48px;
+    color: #2A4432;
+    margin: 0;
+    line-height: 1.2;
+  }
+
+  .snc-reviews--container {
+    overflow: hidden;
+    padding: 0 0 40px;
+    width: 100%;
+    position: relative;
+  }
+
+  {%- if section.settings.show_fade -%}
+  .snc-reviews--container::before,
+  .snc-reviews--container::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 100px;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .snc-reviews--container::before {
+    left: 0;
+    background: linear-gradient(to right, var(--color-background, #FFFFFF), transparent);
+  }
+
+  .snc-reviews--container::after {
+    right: 0;
+    background: linear-gradient(to left, var(--color-background, #FFFFFF), transparent);
+  }
+  {%- endif -%}
+
+  .snc-reviews--track {
+    display: flex;
+    width: max-content;
+    animation: snc-reviews-marquee {{ section.settings.speed }}s linear infinite;
+  }
+  
+  {% if section.settings.pause_on_hover %}
+  .snc-reviews--container:hover .snc-reviews--track {
+    animation-play-state: paused;
+  }
+  {% endif %}
+
+  .snc-reviews--set {
+    display: flex;
+    gap: {{ section.settings.horizontal_gap }}px;
+    padding-right: {{ section.settings.horizontal_gap }}px;
+    flex-shrink: 0;
+  }
+  
+  @keyframes snc-reviews-marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-{{ animation_end }}%); }
+  }
+
+  .snc-reviews--column {
+    display: flex;
+    flex-direction: column;
+    gap: {{ section.settings.vertical_gap }}px;
+    flex-shrink: 0;
+    width: clamp(260px, 28vw, 360px);
+  }
+
+  .snc-reviews--card {
+    background-color: #ffffff;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    padding: 10px;
+    box-sizing: border-box;
+    /* Asegurar que todas las tarjetas tengan contenido */
+    min-height: 200px;
+  }
+
+  .snc-reviews--image-wrapper {
+    width: 100%;
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #f5f5f5; /* Fallback para imágenes faltantes */
+  }
+
+  .snc-reviews--card-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.5s ease;
+  }
+
+  .snc-reviews--card:hover .snc-reviews--card-image {
+    transform: scale(1.05);
+  }
+  
+  .snc-reviews--card-content {
+    position: relative;
+    z-index: 2;
+    padding: 15px 5px 5px 5px;
+    background: transparent;
+    color: #2A4432;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+    flex-shrink: 0;
+  }
+
+  .snc-reviews--card-title {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 24px;
+    margin: 0;
+    line-height: 1.2;
+    color: #2A4432;
+  }
+
+  .snc-reviews--card-text {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 16px;
+    line-height: 1.5;
+    margin: 0;
+    color: #333333;
+  }
+
+  .snc-reviews--stars {
+    display: flex;
+    gap: 4px;
+    color: #FFD700;
+    margin-top: 5px;
+  }
+  
+  .snc-reviews--star svg {
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+  }
+
+  /* Lógica de Alturas Intercaladas - Columnas siempre tienen 2 tarjetas */
+  /* Columnas Impares (1, 3, 5...) */
+  .snc-reviews--column:nth-child(odd) .snc-reviews--card:first-child {
+    height: {{ card_height_tall }}px;
+    flex: 0 0 {{ card_height_tall }}px;
+  }
+  .snc-reviews--column:nth-child(odd) .snc-reviews--card:last-child {
+    height: {{ card_height_short }}px;
+    flex: 0 0 {{ card_height_short }}px;
+  }
+
+  /* Columnas Pares (2, 4, 6...) */
+  .snc-reviews--column:nth-child(even) .snc-reviews--card:first-child {
+    height: {{ card_height_short }}px;
+    flex: 0 0 {{ card_height_short }}px;
+  }
+  .snc-reviews--column:nth-child(even) .snc-reviews--card:last-child {
+    height: {{ card_height_tall }}px;
+    flex: 0 0 {{ card_height_tall }}px;
+  }
+
+  /* Placeholder para tarjetas sin imagen */
+  .snc-reviews--image-wrapper:empty::before {
+    content: '';
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #f5f5f5 0%, #e0e0e0 100%);
+  }
+
+  @media (max-width: 768px) {
+    .snc-reviews--title {
+      font-size: 32px;
+    }
+    .snc-reviews--root {
+      margin: 40px 0;
+    }
+    .snc-reviews--header {
+      margin-bottom: 24px;
+    }
+    .snc-reviews--container {
+      padding-bottom: 24px;
+    }
+    
+    .snc-reviews--column {
+      width: clamp(200px, 70vw, 260px);
+      gap: 12px;
+    }
+    .snc-reviews--set {
+      gap: 12px;
+      padding-right: 12px;
+    }
+    .snc-reviews--card {
+      padding: 8px;
+      border-radius: 10px;
+    }
+    .snc-reviews--image-wrapper {
+      border-radius: 8px;
+    }
+    .snc-reviews--card-title {
+      font-size: 20px;
+    }
+    .snc-reviews--card-text {
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    
+    .snc-reviews--column:nth-child(odd) .snc-reviews--card:first-child { 
+      height: {{ mobile_card_height_tall }}px; 
+      flex: 0 0 {{ mobile_card_height_tall }}px;
+    }
+    .snc-reviews--column:nth-child(odd) .snc-reviews--card:last-child { 
+      height: {{ mobile_card_height_short }}px; 
+      flex: 0 0 {{ mobile_card_height_short }}px;
+    }
+    .snc-reviews--column:nth-child(even) .snc-reviews--card:first-child { 
+      height: {{ mobile_card_height_short }}px; 
+      flex: 0 0 {{ mobile_card_height_short }}px;
+    }
+    .snc-reviews--column:nth-child(even) .snc-reviews--card:last-child { 
+      height: {{ mobile_card_height_tall }}px; 
+      flex: 0 0 {{ mobile_card_height_tall }}px;
+    }
+  }
+</style>
+
+<div class="snc-reviews--root">
+  <div class="snc-reviews--header">
+    {%- if section.settings.subtitle != blank -%}
+      <div class="snc-reviews--subtitle">{{ section.settings.subtitle | escape }}</div>
+    {%- endif -%}
+    {%- if section.settings.title != blank -%}
+      <h2 class="snc-reviews--title">{{ section.settings.title | escape }}</h2>
+    {%- endif -%}
+  </div>
+
+  <div class="snc-reviews--container">
+    <div class="snc-reviews--track" role="region" aria-label="Reseñas de clientes">
+      {%- capture reviews_content -%}
+        {%- comment -%} 
+          Crear columnas de 2 tarjetas cada una.
+          Si hay número impar de bloques, el último se duplica para completar la columna.
+        {%- endcomment -%}
+        
+        {%- for i in (1..total_columns) -%}
+          {%- assign block_index = i | times: 2 | minus: 2 -%}
+          {%- assign block = section.blocks[block_index] -%}
+          {%- assign next_block_index = block_index | plus: 1 -%}
+          {%- assign next_block = section.blocks[next_block_index] -%}
+          
+          <div class="snc-reviews--column">
+            {%- comment -%} Primera tarjeta de la columna {%- endcomment -%}
+            <div class="snc-reviews--card" {{ block.shopify_attributes }}>
+              <div class="snc-reviews--image-wrapper">
+                {%- if block.settings.image != blank -%}
+                  <img 
+                    src="{{ block.settings.image | image_url: width: 600 }}" 
+                    alt="{{ block.settings.title | escape }}" 
+                    class="snc-reviews--card-image"
+                    loading="lazy"
+                  >
+                {%- endif -%}
+              </div>
+              
+              <div class="snc-reviews--card-content">
+                <h3 class="snc-reviews--card-title">{{ block.settings.title | escape }}</h3>
+                <p class="snc-reviews--card-text">{{ block.settings.text | escape }}</p>
+                <div class="snc-reviews--stars" aria-label="Calificación: {{ block.settings.rating }} de 5 estrellas">
+                  {%- for star in (1..block.settings.rating) -%}
+                    <span class="snc-reviews--star" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                    </span>
+                  {%- endfor -%}
+                </div>
+              </div>
+            </div>
+
+            {%- comment -%} Segunda tarjeta de la columna {%- endcomment -%}
+            {%- if next_block -%}
+              <div class="snc-reviews--card" {{ next_block.shopify_attributes }}>
+                <div class="snc-reviews--image-wrapper">
+                  {%- if next_block.settings.image != blank -%}
+                    <img 
+                      src="{{ next_block.settings.image | image_url: width: 600 }}" 
+                      alt="{{ next_block.settings.title | escape }}" 
+                      class="snc-reviews--card-image"
+                      loading="lazy"
+                    >
+                  {%- endif -%}
+                </div>
+                
+                <div class="snc-reviews--card-content">
+                  <h3 class="snc-reviews--card-title">{{ next_block.settings.title | escape }}</h3>
+                  <p class="snc-reviews--card-text">{{ next_block.settings.text | escape }}</p>
+                  <div class="snc-reviews--stars" aria-label="Calificación: {{ next_block.settings.rating }} de 5 estrellas">
+                    {%- for star in (1..next_block.settings.rating) -%}
+                      <span class="snc-reviews--star" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                      </span>
+                    {%- endfor -%}
+                  </div>
+                </div>
+              </div>
+            {%- elsif needs_padding and forloop.last -%}
+              {%- comment -%} Si es impar y es la última, duplicar la primera tarjeta {%- endcomment -%}
+              {%- assign first_block = section.blocks[0] -%}
+              <div class="snc-reviews--card" {{ first_block.shopify_attributes }}>
+                <div class="snc-reviews--image-wrapper">
+                  {%- if first_block.settings.image != blank -%}
+                    <img 
+                      src="{{ first_block.settings.image | image_url: width: 600 }}" 
+                      alt="{{ first_block.settings.title | escape }}" 
+                      class="snc-reviews--card-image"
+                      loading="lazy"
+                    >
+                  {%- endif -%}
+                </div>
+                
+                <div class="snc-reviews--card-content">
+                  <h3 class="snc-reviews--card-title">{{ first_block.settings.title | escape }}</h3>
+                  <p class="snc-reviews--card-text">{{ first_block.settings.text | escape }}</p>
+                  <div class="snc-reviews--stars" aria-label="Calificación: {{ first_block.settings.rating }} de 5 estrellas">
+                    {%- for star in (1..first_block.settings.rating) -%}
+                      <span class="snc-reviews--star" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                      </span>
+                    {%- endfor -%}
+                  </div>
+                </div>
+              </div>
+            {%- endif -%}
+          </div>
+        {%- endfor -%}
+      {%- endcapture -%}
+        
+      {%- for i in (1..duplication_count) -%}
+        <div class="snc-reviews--set" {% unless forloop.first %}aria-hidden="true"{% endunless %} role="list">
+          {{ reviews_content }}
+        </div>
+      {%- endfor -%}
+    </div>
+  </div>
+</div>

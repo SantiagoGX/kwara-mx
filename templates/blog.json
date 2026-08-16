@@ -1,0 +1,66 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main": {
+      "type": "blog",
+      "disabled": true,
+      "settings": {
+        "show-title": true,
+        "show-cta": true,
+        "show-date": true,
+        "show-tag-filter": true,
+        "show-author": true,
+        "show-excerpt": true,
+        "columns": 2,
+        "show-rss": true,
+        "show-featured": true,
+        "featured-article": "noticias/nuestros-pasos-tienen-memoria",
+        "image-display-type": "medium",
+        "aspect-ratio": 56,
+        "mobile-image-display-type": "original",
+        "mobile-aspect-ratio": 134,
+        "overlay-style": "darken-bottom",
+        "parallax-enabled": false,
+        "white-text": true,
+        "text-style": "none"
+      }
+    },
+    "snc_info_hero_QWfNVV": {
+      "type": "snc-info-hero",
+      "name": "SNC Info Hero",
+      "settings": {
+        "image": "shopify://shop_images/9_1.webp",
+        "height_vh": 80,
+        "title": "Nuestros pasos tienen memoria",
+        "title_size": 50,
+        "subtitle": "Blog, eventos, prensa y noticias",
+        "subtitle_size": 20,
+        "text_color": "#FFFFFF",
+        "overlay_color": "#000000",
+        "overlay_opacity": 30
+      }
+    },
+    "snc_blog_grid_bzkYe9": {
+      "type": "snc-blog-grid",
+      "name": "SNC Blog Grid",
+      "settings": {
+        "title": "",
+        "blog": "noticias",
+        "limit": 7
+      }
+    }
+  },
+  "order": [
+    "main",
+    "snc_info_hero_QWfNVV",
+    "snc_blog_grid_bzkYe9"
+  ]
+}

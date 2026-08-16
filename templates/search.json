@@ -1,0 +1,51 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "navigation": {
+      "type": "search-navigation",
+      "disabled": true,
+      "settings": {
+        "spacing-above": "half",
+        "spacing-below": "none",
+        "show-sort-button": true,
+        "show-refine-button": true,
+        "show-layout-buttons": true,
+        "show-sort-list": true,
+        "show-refine-list": true,
+        "swatches": "circle",
+        "show-search-link": true,
+        "mobile-spacing-above": "none",
+        "mobile-spacing-below": "none"
+      }
+    },
+    "main": {
+      "type": "search-results",
+      "disabled": true,
+      "settings": {
+        "products-per-row--desktop": 4,
+        "products-per-row--mobile": "1",
+        "number-of-rows": 4
+      }
+    },
+    "snc_search_results_iixYHM": {
+      "type": "snc-search-results",
+      "name": "SNC Search Results",
+      "settings": {
+        "products_per_page": 24
+      }
+    }
+  },
+  "order": [
+    "navigation",
+    "main",
+    "snc_search_results_iixYHM"
+  ]
+}

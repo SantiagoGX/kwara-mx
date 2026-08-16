@@ -1,0 +1,116 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "type": "header",
+  "name": "B · Header",
+  "sections": {
+    "custom_header_BHtQtQ": {
+      "type": "custom-header",
+      "blocks": {
+        "announcement_cjpTyV": {
+          "type": "announcement",
+          "settings": {
+            "text": "Cambios y devoluciones faciles",
+            "link": "shopify://policies/refund-policy"
+          }
+        },
+        "announcement_6bHyaj": {
+          "type": "announcement",
+          "settings": {
+            "text": "3 MESES SIN INTERESES CON MERCAGO PAGO",
+            "link": ""
+          }
+        },
+        "announcement_F6JqXp": {
+          "type": "announcement",
+          "settings": {
+            "text": "ENVÍO GRATIS DESDE $2,000 MXN",
+            "link": ""
+          }
+        },
+        "header_item_9Y33jp": {
+          "type": "header_item",
+          "settings": {
+            "title": "HOMBRE",
+            "url": "shopify://collections/caballeros",
+            "enable_mega": true,
+            "mega_menu": "menu-lateral-snc",
+            "image": "shopify://shop_images/portada.webp",
+            "description": ""
+          }
+        },
+        "header_item_YLa387": {
+          "type": "header_item",
+          "settings": {
+            "title": "MUJER",
+            "url": "shopify://collections/damas",
+            "enable_mega": true,
+            "mega_menu": "mujer-submenu-snc",
+            "image": "shopify://shop_images/9_1.webp",
+            "description": ""
+          }
+        }
+      },
+      "block_order": [
+        "announcement_cjpTyV",
+        "announcement_6bHyaj",
+        "announcement_F6JqXp",
+        "header_item_9Y33jp",
+        "header_item_YLa387"
+      ],
+      "name": "Custom Header",
+      "settings": {
+        "announcement-enabled": true,
+        "logo-image": "shopify://shop_images/2021_07_01-KW-Brand-03.png",
+        "logo-text": "KWARA",
+        "burger-menu": "menu-nuevo",
+        "mega-content-gap": 30,
+        "locale-label": "ES",
+        "currency-label": "MEX$",
+        "wishlist_url": "shopify://pages/favoritos",
+        "sticky-enabled": true,
+        "announcement_sticky": false,
+        "smooth_scroll_enabled": true,
+        "smooth_scroll_duration": 1.2,
+        "show-locale-selector": true,
+        "show-region-selector": true,
+        "burger_menu_gap": 10,
+        "editorial-text": "Cada huarache es una historia tejida a mano, un recuerdo que camina con nosotros.",
+        "social-facebook-icon": "shopify://shop_images/ic_baseline-facebook.svg",
+        "social-facebook-url": "https://www.facebook.com/kwara.mx",
+        "social-instagram-icon": "shopify://shop_images/mingcute_instagram-fill.svg",
+        "social-instagram-url": "https://www.instagram.com/kwara.mx",
+        "social-tiktok-icon": "shopify://shop_images/lineicons_tiktok-alt.svg",
+        "social-tiktok-url": "https://www.tiktok.com/@kwara.mx",
+        "cart-guarantee-text": "Tu compra está protegida por nuestra política de servicios",
+        "cart-guarantee-icon": "shopify://shop_images/clarity_lock-line.svg",
+        "upsell_title": "Completa tu look",
+        "upsell_collection": "best-sellers",
+        "cart_empty_button_1_text": "Mira nuestros accesorios",
+        "cart_empty_button_1_link": "shopify://collections/accesorios",
+        "cart_empty_button_2_text": "Lo más vendido",
+        "cart_empty_button_2_link": "shopify://collections/best-sellers",
+        "search_trending_title": "Tendencias de búsqueda"
+      }
+    },
+    "header_spacer_EF4jVd": {
+      "type": "header-spacer",
+      "name": "Espaciador Header",
+      "settings": {
+        "height_desktop": 120,
+        "height_mobile": 80
+      }
+    }
+  },
+  "order": [
+    "custom_header_BHtQtQ",
+    "header_spacer_EF4jVd"
+  ]
+}

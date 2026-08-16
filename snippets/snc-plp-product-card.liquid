@@ -1,0 +1,390 @@
+{%- liquid
+  assign product = product | default: product_item
+
+  comment
+    Evitar falsos "descuentos" cuando solo algunas variantes están en oferta.
+    Shopify puede exponer `product.price` / `product.compare_at_price` como rangos (min/max) entre variantes,
+    lo que provoca que una tarjeta muestre descuento aunque la variante "por defecto" (la que se ve primero)
+    no lo tenga. Aquí usamos la variante realmente mostrada en la tarjeta.
+  endcomment
+  assign card_variant = blank
+  assign featured_media = product.featured_media | default: product.media.first
+  if featured_media and featured_media.variant_ids != blank and featured_media.variant_ids.size > 0
+    for v in product.variants
+      if featured_media.variant_ids contains v.id
+        assign card_variant = v
+        break
+      endif
+    endfor
+  endif
+  if card_variant == blank
+    assign card_variant = product.variants.first
+  endif
+  if card_variant == blank
+    assign card_variant = product.selected_or_first_available_variant
+  endif
+
+  assign compare_price = false
+  if card_variant.compare_at_price > card_variant.price and card_variant.available
+    assign compare_price = card_variant.compare_at_price | money
+  endif
+  assign price = card_variant.price | money
+  assign img_loading = loading | default: 'lazy'
+
+  assign size_option = false
+  assign color_option = false
+  assign color_idx = nil
+  
+  for option in product.options_with_values
+    assign option_name_lower = option.name | downcase | strip
+    if option_name_lower == 'talla' or option_name_lower == 'size' or option_name_lower == 'tamaño'
+      assign size_option = option
+    elsif option_name_lower == 'color' or option_name_lower == 'colour' or option_name_lower == 'colores' or option_name_lower contains 'color'
+      assign color_option = option
+      assign color_idx = option.position | minus: 1
+    endif
+  endfor
+
+  comment
+    Recopilar datos para filtros
+  endcomment
+  assign product_tags_string = ''
+  for tag in product.tags
+    if product_tags_string == blank
+      assign product_tags_string = tag
+    else
+      assign product_tags_string = product_tags_string | append: ',' | append: tag
+    endif
+  endfor
+
+  assign product_sizes_string = ''
+  assign product_colors_string = ''
+  for variant in product.variants
+    if variant.option1 != blank
+      assign size_value = variant.option1
+      unless product_sizes_string contains size_value
+        if product_sizes_string == blank
+          assign product_sizes_string = size_value
+        else
+          assign product_sizes_string = product_sizes_string | append: ',' | append: size_value
+        endif
+      endunless
+    endif
+    if variant.option2 != blank
+      assign color_value = variant.option2
+      unless product_colors_string contains color_value
+        if product_colors_string == blank
+          assign product_colors_string = color_value
+        else
+          assign product_colors_string = product_colors_string | append: ',' | append: color_value
+        endif
+      endunless
+    endif
+  endfor
+
+  comment
+    Recopilar handles e IDs de colecciones para filtrado
+  endcomment
+  assign product_collections_string = ''
+  assign product_collections_ids_string = ''
+  for coll in product.collections
+    if product_collections_string == blank
+      assign product_collections_string = coll.handle
+      assign product_collections_ids_string = coll.id | append: ''
+    else
+      assign product_collections_string = product_collections_string | append: ',' | append: coll.handle
+      assign product_collections_ids_string = product_collections_ids_string | append: ',' | append: coll.id
+    endif
+  endfor
+-%}
+
+<div 
+  class="snc-plp--product-card" 
+  data-product-handle="{{ product.handle }}"
+  data-product-tags="{{ product_tags_string }}"
+  data-product-sizes="{{ product_sizes_string }}"
+  data-product-colors="{{ product_colors_string }}"
+  data-product-collections="{{ product_collections_string }}"
+  data-product-collections-ids="{{ product_collections_ids_string }}"
+  data-product-price="{{ product.price }}"
+  data-product-available="{{ product.available }}"
+>
+  {%- comment -%} Detectar si la imagen es horizontal/cuadrada {%- endcomment -%}
+    {%- assign main_image = product.featured_media.preview_image | default: product.featured_image -%}
+  {%- assign image_is_landscape = false -%}
+  {%- if main_image -%}
+    {%- assign image_aspect_ratio = main_image.aspect_ratio | default: 0.77 -%}
+    {%- comment -%} Si el aspect ratio es >= 1, es horizontal/cuadrada {%- endcomment -%}
+    {%- if image_aspect_ratio >= 1.0 -%}
+      {%- assign image_is_landscape = true -%}
+    {%- endif -%}
+  {%- endif -%}
+
+  <div class="snc-plp--product-image-wrapper{% if image_is_landscape %} has-landscape{% endif %}">
+    <a href="{{ product.url }}" class="snc-plp--product-image-link">
+      {%- if main_image -%}
+        <img
+          src="{{ main_image | image_url: width: 920 }}"
+          alt="{{ main_image.alt | escape }}"
+          class="snc-plp--product-main-image"
+          width="460"
+          height="600"
+          loading="{{ img_loading }}"
+        >
+        {%- if product.media.size > 1 -%}
+          {%- assign hover_image = product.media[1].preview_image | default: product.media[1] -%}
+          {%- if hover_image -%}
+            <img
+              src="{{ hover_image | image_url: width: 920 }}"
+              alt="{{ hover_image.alt | escape }}"
+              class="snc-plp--product-hover-image"
+              width="460"
+              height="600"
+              loading="{{ img_loading }}"
+            >
+          {%- endif -%}
+        {%- endif -%}
+      {%- else -%}
+        <div class="snc-plp--product-placeholder"></div>
+      {%- endif -%}
+    </a>
+
+    <button
+      class="snc-plp--favorite-button"
+      type="button"
+      aria-label="Agregar a favoritos"
+      data-favorite-handle="{{ product.handle }}"
+      data-favorite-id="{{ product.id }}"
+    >
+      <img
+        src="{{ 'favorite.svg' | asset_url }}"
+        alt=""
+        class="snc-plp--favorite-icon"
+        width="23"
+        height="20"
+        aria-hidden="true"
+      >
+    </button>
+  </div>
+
+  <div class="snc-plp--product-footer">
+    <div class="snc-plp--product-info">
+      <a href="{{ product.url }}" class="snc-plp--product-title-link">
+        <p class="snc-plp--product-title" data-fallback-title="{{ product.title | default: 'Producto' }}">{{ product.title | default: 'Producto' }}</p>
+      </a>
+      <div class="snc-plp--product-price-container">
+        {%- if compare_price -%}
+          <span class="snc-plp--product-compare-price">{{ compare_price }}</span>
+        {%- endif -%}
+        <span class="snc-plp--product-price">{{ price }}</span>
+      </div>
+    </div>
+
+    <div class="snc-plp--add-container">
+      <div class="snc-plp--add-wrapper">
+        <div class="snc-plp--sizes-inline" data-sizes-inline data-has-colors="{% if color_option %}true{% else %}false{% endif %}" data-has-sizes="{% if size_option %}true{% else %}false{% endif %}">
+          {%- comment -%} Si tiene colores, mostrar colores primero {%- endcomment -%}
+          {%- if color_option and color_option.values.size > 0 -%}
+            {%- comment -%} Agrupar colores únicos con sus variantes {%- endcomment -%}
+            {%- for color_value in color_option.values -%}
+              {%- liquid
+                assign variant_id = null
+                assign variant_available = false
+                assign color_image = null
+                
+                for variant in product.variants
+                  assign variant_matches = false
+                  if color_option.position == 1
+                    if variant.option1 == color_value
+                      assign variant_matches = true
+                    endif
+                  elsif color_option.position == 2
+                    if variant.option2 == color_value
+                      assign variant_matches = true
+                    endif
+                  elsif color_option.position == 3
+                    if variant.option3 == color_value
+                      assign variant_matches = true
+                    endif
+                  endif
+                  
+                  if variant_matches
+                    if variant_id == null
+                      assign variant_id = variant.id
+                    endif
+                    if variant.available
+                      assign variant_available = true
+                      if variant.featured_image
+                        assign color_image = variant.featured_image
+                      endif
+                    elsif color_image == null and variant.featured_image
+                      assign color_image = variant.featured_image
+                    endif
+                  endif
+                endfor
+                
+                comment
+                  Obtener color hex para el swatch
+                endcomment
+                assign color_value_lower = color_value | downcase
+                assign swatch_color = '#CCCCCC'
+                if color_value_lower contains 'negro' or color_value_lower contains 'black'
+                  assign swatch_color = '#000000'
+                elsif color_value_lower contains 'blanco' or color_value_lower contains 'white'
+                  assign swatch_color = '#FFFFFF'
+                elsif color_value_lower contains 'rojo' or color_value_lower contains 'red'
+                  assign swatch_color = '#DB0A0A'
+                elsif color_value_lower contains 'verde' or color_value_lower contains 'green'
+                  assign swatch_color = '#20451B'
+                elsif color_value_lower contains 'azul' or color_value_lower contains 'blue'
+                  assign swatch_color = '#2DB1D9'
+                elsif color_value_lower contains 'beige' or color_value_lower contains 'nude'
+                  assign swatch_color = '#F5F5DC'
+                elsif color_value_lower contains 'café' or color_value_lower contains 'cafe' or color_value_lower contains 'brown' or color_value_lower contains 'marron' or color_value_lower contains 'marrón'
+                  assign swatch_color = '#8B4513'
+                elsif color_value_lower contains 'gris' or color_value_lower contains 'gray' or color_value_lower contains 'grey'
+                  assign swatch_color = '#808080'
+                elsif color_value_lower contains 'morado' or color_value_lower contains 'purple' or color_value_lower contains 'violet' or color_value_lower contains 'violeta'
+                  assign swatch_color = '#800080'
+                elsif color_value_lower contains 'naranja' or color_value_lower contains 'orange'
+                  assign swatch_color = '#FF8C00'
+                elsif color_value_lower contains 'rosa' or color_value_lower contains 'pink'
+                  assign swatch_color = '#F192F4'
+                elsif color_value_lower contains 'amarillo' or color_value_lower contains 'yellow'
+                  assign swatch_color = '#E9E70F'
+                elsif color_value_lower contains 'olivo'
+                  assign swatch_color = '#829F7C'
+                elsif color_value_lower contains 'miel'
+                  assign swatch_color = '#EB7C1D'
+                elsif color_value_lower contains 'plateado' or color_value_lower contains 'silver'
+                  assign swatch_color = '#9E9A9A'
+                elsif color_value_lower contains 'azul marino' or color_value_lower contains 'navy'
+                  assign swatch_color = '#2F25A4'
+                elsif color_value_lower contains 'verde militar'
+                  assign swatch_color = '#4B6518'
+                elsif color_value_lower contains 'shedron'
+                  assign swatch_color = '#E6651D'
+                endif
+                
+                assign has_two_colors = false
+                assign swatch_color_2 = ''
+                if color_value_lower contains '/'
+                  assign color_parts = color_value | split: '/'
+                  if color_parts.size >= 2
+                    assign second_color = color_parts[1] | strip | downcase
+                    if second_color contains 'beige' or second_color contains 'nude'
+                      assign swatch_color_2 = '#F5F5DC'
+                    elsif second_color contains 'verde' or second_color contains 'green'
+                      assign swatch_color_2 = '#20451B'
+                    elsif second_color contains 'menta'
+                      assign swatch_color_2 = '#4CD0B8'
+                    endif
+                    if swatch_color_2 != ''
+                      assign has_two_colors = true
+                    endif
+                  endif
+                endif
+              -%}
+              <button
+                class="snc-plp--size-option snc-plp--color-option"
+                type="button"
+                data-type="color"
+                data-color-value="{{ color_value | escape }}"
+                data-variant-id="{{ variant_id }}"
+                data-product-id="{{ product.id }}"
+                data-color-image="{% if color_image %}{{ color_image | image_url: width: 600 }}{% endif %}"
+                data-available="{{ variant_available }}"
+                {% unless variant_available %}disabled{% endunless %}
+                aria-label="{{ color_value }}"
+                title="{{ color_value }}{% unless variant_available %} (Agotado){% endunless %}"
+                style="width: 24px; height: 24px; min-width: 24px; padding: 0; border-radius: 50%; background-color: {% if has_two_colors %}transparent{% else %}{{ swatch_color }}{% endif %}; {% if has_two_colors %}background: linear-gradient(90deg, {{ swatch_color }} 0 50%, {{ swatch_color_2 }} 50% 100%);{% endif %} border: 1px solid #e5e5e5; margin: 0 4px; {% unless variant_available %}opacity: 0.4; cursor: not-allowed;{% endunless %}"
+              >
+                {%- unless variant_available -%}
+                  <div style="position:absolute;top:0;left:0;width:100%;height:100%;background:linear-gradient(to top right, transparent 45%, #555 45%, #555 55%, transparent 55%);"></div>
+                {%- endunless -%}
+              </button>
+            {%- endfor -%}
+          {%- elsif size_option and size_option.values.size > 0 -%}
+            {%- comment -%} Solo tiene tallas, mostrar tallas {%- endcomment -%}
+            {%- for size_value in size_option.values -%}
+              {%- liquid
+                assign variant_id = null
+                assign variant_available = false
+                for variant in product.variants
+                  assign variant_matches = false
+                  if size_option.position == 1
+                    if variant.option1 == size_value
+                      assign variant_matches = true
+                    endif
+                  elsif size_option.position == 2
+                    if variant.option2 == size_value
+                      assign variant_matches = true
+                    endif
+                  elsif size_option.position == 3
+                    if variant.option3 == size_value
+                      assign variant_matches = true
+                    endif
+                  endif
+                  
+                  if variant_matches and variant.available
+                    assign variant_id = variant.id
+                    assign variant_available = true
+                    break
+                  elsif variant_matches and variant_id == null
+                    assign variant_id = variant.id
+                  endif
+                endfor
+              -%}
+              <button
+                class="snc-plp--size-option"
+                type="button"
+                data-type="size"
+                data-variant-id="{{ variant_id }}"
+                data-product-id="{{ product.id }}"
+                data-size-value="{{ size_value }}"
+                data-available="{{ variant_available }}"
+                {% unless variant_available %}disabled{% endunless %}
+                aria-label="Agregar talla {{ size_value }} al carrito"
+                style="{% unless variant_available %}opacity: 0.4; cursor: not-allowed;{% endunless %}"
+              >
+                {{ size_value }}
+              </button>
+            {%- endfor -%}
+          {%- else -%}
+            {%- comment -%} No tiene opciones, solo variante única {%- endcomment -%}
+            {%- assign has_available = false -%}
+            {%- assign single_variant_id = null -%}
+            {%- for variant in product.variants limit: 1 -%}
+              {%- assign single_variant_id = variant.id -%}
+              {%- if variant.available -%}
+                {%- assign has_available = true -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {%- unless has_available -%}
+              <span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>
+            {%- endunless -%}
+          {%- endif -%}
+        </div>
+        
+        <button
+          class="snc-plp--add-button"
+          type="button"
+          aria-label="Agregar al carrito"
+          {% if size_option or color_option %}data-has-options="true"{% endif %}
+          data-product-id="{{ product.id }}"
+          {% if color_option %}data-color-option-position="{{ color_option.position }}"{% endif %}
+          {% if size_option %}data-size-option-position="{{ size_option.position }}"{% endif %}
+        >
+          <img
+            src="{{ 'Plus.svg' | asset_url }}"
+            alt=""
+            class="snc-plp--plus-icon"
+            width="18"
+            height="18"
+            aria-hidden="true"
+          >
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

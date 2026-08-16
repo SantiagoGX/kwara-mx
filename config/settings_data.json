@@ -1,0 +1,253 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "current": {
+    "bg-color--body": "#ffffff",
+    "bg-color--button": "#292929",
+    "bg-color--dark": "#2a4432",
+    "bg-color--light": "#f7f7f7",
+    "border--color": "#ffffff",
+    "border--enabled": false,
+    "buttons--radius": 3,
+    "buttons--style": "button",
+    "cart--shipping-after": "",
+    "cart--shipping-before": "",
+    "cart--show-note": true,
+    "cart--type": "page",
+    "color--accent-1": "#cad3cc",
+    "color--accent-2": "#f8f5ed",
+    "color--body": "#212121",
+    "color--button": "#ffffff",
+    "content--box-translucent": true,
+    "content--image-opacity": 20,
+    "favicon": "shopify://shop_images/2021_07_01-KW-Brand-06_be41f8c7-24ce-46fc-b9ad-55f802968c50.png",
+    "image--product-size": "natural",
+    "image--radius": 4,
+    "preset": "Beyond",
+    "product--featured-tags": "Sensitive skin",
+    "product--hover-image-enabled": true,
+    "product--label-color": "light",
+    "product--label-shape": "square",
+    "product--new-label-period": 22,
+    "product--show-new-label": true,
+    "product--swatches": "none",
+    "product--text-alignment": "center",
+    "quick-add--variant-style": "buttons",
+    "social--facebook--url": "https://www.facebook.com/kwara.mx",
+    "social--hover-color": "none",
+    "social--instagram--url": "https://www.instagram.com/kwara.mx",
+    "social--tiktok--url": "https://www.tiktok.com/@kwara.mx",
+    "transitions--buttons": true,
+    "transitions--image": true,
+    "transitions--other": true,
+    "transitions--text": true,
+    "typography--banner--mobile-size": 44,
+    "typography--banner--size": 61,
+    "typography--block--mobile-size": 16,
+    "typography--featured--mobile-size": 32,
+    "typography--featured--size": 44,
+    "typography--heading": "figtree_n5",
+    "typography--heading--spacing": 0,
+    "typography--heading--uppercase": false,
+    "typography--nav": "sans-serif",
+    "typography--nav--size": 14,
+    "typography--nav--uppercase": false,
+    "typography--paragraph": "inconsolata_n4",
+    "typography--section--size": 28,
+    "typography--sub-nav--size": 12,
+    "typography--sub-nav--uppercase": false,
+    "content_for_index": [],
+    "blocks": {
+      "1027443428159536739": {
+        "type": "shopify://apps/hextom-announce-bar/blocks/qab-embeded-block/9ac2a261-3b8b-42c8-9613-d34eb2e079d3",
+        "disabled": true,
+        "settings": {}
+      },
+      "11089864892113081655": {
+        "type": "shopify://apps/tinyseo/blocks/website-json-ld-embed/0605268f-f7c4-4e95-b560-e43df7d59ae4",
+        "disabled": false,
+        "settings": {}
+      },
+      "11104565113590962351": {
+        "type": "shopify://apps/tinyseo/blocks/article-json-ld-embed/0605268f-f7c4-4e95-b560-e43df7d59ae4",
+        "disabled": false,
+        "settings": {}
+      },
+      "11349500561483629931": {
+        "type": "shopify://apps/notify-me/blocks/app-embed/b399b727-6c85-44fc-9e21-63114bd72054",
+        "disabled": false,
+        "settings": {}
+      },
+      "11704864806307981657": {
+        "type": "shopify://apps/kueski-pay/blocks/widget-embed/7d6d94e0-6ce7-439c-b75d-704e092d3cb9",
+        "disabled": false,
+        "settings": {}
+      },
+      "1232542678405107163": {
+        "type": "shopify://apps/instafeed/blocks/head-block/c447db20-095d-4a10-9725-b5977662c9d5",
+        "disabled": false,
+        "settings": {}
+      },
+      "1360768219604461044": {
+        "type": "shopify://apps/tinyseo/blocks/store-json-ld-embed/0605268f-f7c4-4e95-b560-e43df7d59ae4",
+        "disabled": false,
+        "settings": {}
+      },
+      "1369284949797581044": {
+        "type": "shopify://apps/tinyseo/blocks/collection-json-ld-embed/0605268f-f7c4-4e95-b560-e43df7d59ae4",
+        "disabled": false,
+        "settings": {}
+      },
+      "14971748854670876780": {
+        "type": "shopify://apps/tinyseo/blocks/product-json-ld-embed/0605268f-f7c4-4e95-b560-e43df7d59ae4",
+        "disabled": false,
+        "settings": {}
+      },
+      "15154131639906026026": {
+        "type": "shopify://apps/tinyseo/blocks/broken-link-embed/0605268f-f7c4-4e95-b560-e43df7d59ae4",
+        "disabled": false,
+        "settings": {}
+      },
+      "2353461558643755616": {
+        "type": "shopify://apps/tinyseo/blocks/breadcrumbs-json-ld-embed/0605268f-f7c4-4e95-b560-e43df7d59ae4",
+        "disabled": false,
+        "settings": {}
+      },
+      "5028733920296764920": {
+        "type": "shopify://apps/poptin-exit-popup-email-pop-up/blocks/poptin/182272aa-99b0-4fe3-a6ce-2aa49aed1d90",
+        "disabled": true,
+        "settings": {}
+      },
+      "6478312753674380289": {
+        "type": "shopify://apps/gempages-builder/blocks/embed-gp-script-head/20b379d4-1b20-474c-a6ca-665c331919f3",
+        "disabled": true,
+        "settings": {}
+      },
+      "855628211100114053": {
+        "type": "shopify://apps/klaviyo-email-marketing-sms/blocks/klaviyo-onsite-embed/2632fe16-c075-4321-a88b-50b567f42507",
+        "disabled": false,
+        "settings": {}
+      }
+    }
+  },
+  "presets": {
+    "Beyond": {
+      "color--accent-1": "#cad3cc",
+      "color--accent-2": "#f8f5ed",
+      "bg-color--light": "#f7f7f7",
+      "bg-color--dark": "#222222",
+      "bg-color--body": "#ffffff",
+      "color--body": "#212121",
+      "color--button": "#ffffff",
+      "bg-color--button": "#212121",
+      "typography--heading": "figtree_n5",
+      "typography--heading--spacing": 0,
+      "typography--heading--uppercase": false,
+      "typography--banner--size": 61,
+      "typography--banner--mobile-size": 44,
+      "typography--featured--size": 44,
+      "typography--featured--mobile-size": 32,
+      "typography--section--size": 28,
+      "typography--block--mobile-size": 16,
+      "typography--nav": "sans-serif",
+      "typography--nav--size": 14,
+      "typography--nav--uppercase": false,
+      "typography--sub-nav--size": 12,
+      "typography--sub-nav--uppercase": false,
+      "typography--paragraph": "inconsolata_n4",
+      "content--image-opacity": 20,
+      "buttons--radius": 3,
+      "image--radius": 4,
+      "image--product-size": "natural",
+      "product--hover-image-enabled": true,
+      "product--swatches": "none",
+      "product--text-alignment": "center",
+      "product--label-shape": "square",
+      "product--label-color": "light",
+      "product--show-new-label": true,
+      "product--new-label-period": 22,
+      "product--featured-tags": "Sensitive skin",
+      "quick-add--variant-style": "buttons",
+      "border--color": "#ffffff",
+      "border--enabled": false,
+      "preset": "Beyond"
+    },
+    "Eco": {
+      "color--accent-1": "#6b7971",
+      "color--accent-2": "#f7f3ec",
+      "bg-color--body": "#ffffff",
+      "color--body": "#111111",
+      "color--button": "#ffffff",
+      "bg-color--button": "#111111",
+      "border--opacity": 100,
+      "drop-shadows-enabled": false,
+      "typography--heading": "fjalla_one_n4",
+      "typography--heading--spacing": 0,
+      "typography--heading--uppercase": false,
+      "typography--banner--size": 104,
+      "typography--featured--size": 46,
+      "typography--featured--mobile-size": 36,
+      "typography--section--size": 30,
+      "typography--block--size": 20,
+      "typography--nav": "figtree_n4",
+      "typography--button--size": 10,
+      "typography--button--spacing": 1,
+      "typography--paragraph": "lora_n4",
+      "content--image-opacity": 20,
+      "content--shadow-opacity": 40,
+      "image--product-size": "portrait",
+      "image--article-size": "square",
+      "product--hover-image-enabled": true,
+      "product--show-vendor": true,
+      "product--show-rating": true,
+      "product--swatches": "circle",
+      "product--text-alignment": "center",
+      "product--label-shape": "square",
+      "product--label-color": "accent-2",
+      "product--label-white-text": false,
+      "product--featured-tags": "Limited edition, Sustainable, Organic, Vegan",
+      "preset": "Eco"
+    },
+    "Elements": {
+      "color--accent-1": "#1f2934",
+      "color--accent-2": "#497642",
+      "bg-color--body": "#ffffff",
+      "color--body": "#111111",
+      "color--button": "#ffffff",
+      "bg-color--button": "#111111",
+      "typography--heading": "roboto_slab_n4",
+      "typography--heading--uppercase": false,
+      "typography--featured--size": 48,
+      "typography--featured--mobile-size": 38,
+      "typography--nav": "sans-serif",
+      "typography--paragraph": "sans-serif",
+      "content--image-opacity": 65,
+      "content--shadow-opacity": 15,
+      "content--box-translucent": true,
+      "image--product-size": "square",
+      "image--collection-size": "portrait",
+      "image--article-size": "square",
+      "product--hover-image-enabled": true,
+      "product--show-rating": true,
+      "product--swatches": "square",
+      "product--text-alignment": "center",
+      "product--label-shape": "square",
+      "product--label-color": "dark",
+      "product--label-white-text": true,
+      "product--show-sale-label": "show-percent",
+      "product--show-new-label": false,
+      "product--new-label-period": 13,
+      "product--featured-tags": "Limited Edition, Organic, Organic Cotton, Handmade",
+      "quick-add--variant-style": "buttons",
+      "search--show-products": true,
+      "preset": "Elements"
+    }
+  }
+}

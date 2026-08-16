@@ -1,0 +1,915 @@
+{% schema %}
+{
+  "name": "SNC Search Results",
+  "class": "section--snc-search-results",
+  "settings": [
+    {
+      "type": "range",
+      "id": "products_per_page",
+      "min": 12,
+      "max": 52,
+      "step": 4,
+      "default": 24,
+      "label": "Productos por página"
+    }
+  ],
+  "presets": [
+    {
+      "name": "SNC Search Results"
+    }
+  ]
+}
+{% endschema %}
+
+<style>
+  .snc-search--root {
+    width: 100%;
+    max-width: 100vw;
+    margin: 0;
+    margin-top: var(--custom-header-total-height, 102.53px);
+    margin-bottom: 40px;
+    padding: 0;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .snc-search--header-bar {
+    max-width: 1512px;
+    margin: 0;
+    margin-top: 30px;
+    margin-bottom: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    padding: 0 20px;
+    box-sizing: border-box;
+    order: 1;
+    flex-shrink: 0;
+    gap: 10px;
+  }
+
+  .snc-search--title {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 64px;
+    font-weight: normal;
+    margin: 0;
+    color: #2A4432;
+    line-height: 1;
+  }
+
+  .snc-search--count {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 16px;
+    color: #666;
+  }
+
+  /* Sugerencias */
+  .snc-search--suggestions-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid rgba(42, 68, 50, 0.1);
+  }
+
+  .snc-search--suggestions-label {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    color: #2A4432;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .snc-search--suggestions-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .snc-search--suggestion-pill {
+    background: #ffffff;
+    padding: 8px 20px;
+    border-radius: 100px;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    color: #2A4432;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    border: 1px solid #E5E5E5;
+  }
+
+  .snc-search--suggestion-pill:hover {
+    background-color: #F9F9F9;
+    border-color: #2A4432;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+  }
+
+  /* Grid de productos */
+  .snc-search--grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    max-width: 1512px;
+    width: 100%;
+    margin: 0;
+    padding: 0 20px 20px;
+    box-sizing: border-box;
+    align-items: start;
+    justify-content: stretch;
+    order: 3;
+  }
+
+  /* Estilos de tarjeta (copiados de PLP para consistencia) */
+  .snc-plp--product-card {
+    position: relative;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+    flex-shrink: 0;
+  }
+  
+  .snc-search-card-wrapper {
+    width: 100%;
+  }
+
+  .snc-plp--product-image-wrapper {
+    position: relative;
+    width: 100%;
+    height: 600px;
+    overflow: hidden;
+    border-radius: 10px;
+  }
+
+  .snc-plp--product-image-link {
+    display: block;
+    width: 100%;
+    height: 100%;
+    position: relative;
+  }
+
+  .snc-plp--product-main-image,
+  .snc-plp--product-hover-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    transition: opacity 0.3s ease;
+  }
+
+  .snc-plp--product-image-wrapper.has-landscape .snc-plp--product-main-image,
+  .snc-plp--product-image-wrapper.has-landscape .snc-plp--product-hover-image {
+    object-fit: contain;
+    background: #f5f5f5;
+  }
+
+  .snc-plp--product-hover-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+  }
+
+  .snc-plp--product-image-wrapper:hover .snc-plp--product-main-image {
+    opacity: 0;
+  }
+
+  .snc-plp--product-image-wrapper:hover .snc-plp--product-hover-image {
+    opacity: 1;
+  }
+
+  .snc-plp--favorite-button {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    z-index: 10;
+    width: 23px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .snc-plp--favorite-button:hover {
+    transform: scale(1.1);
+    opacity: 0.8;
+  }
+
+  .snc-plp--favorite-icon {
+    width: 23px;
+    height: 20px;
+    display: block;
+    object-fit: contain;
+  }
+
+  .snc-plp--favorite-button.is-active .snc-plp--favorite-icon {
+    opacity: 0;
+  }
+
+  .snc-plp--favorite-button.is-active {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232A4432'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+  }
+
+  .snc-plp--product-footer {
+    position: absolute;
+    bottom: 30px;
+    left: 20px;
+    right: 20px;
+    height: 54px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .snc-plp--product-info {
+    flex: 1;
+    pointer-events: auto;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    padding-right: 60px;
+  }
+
+  .snc-plp--product-card:hover .snc-plp--product-info {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  .snc-plp--product-title-link {
+    text-decoration: none;
+    display: block;
+  }
+
+  .snc-plp--product-title {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 16px;
+    font-weight: normal;
+    color: #2A4432;
+    margin: 0 0 6px 0;
+    line-height: 1.2;
+    min-height: 1.2em;
+  }
+
+  .snc-plp--product-title:empty::before {
+    content: attr(data-fallback-title);
+    color: #2A4432;
+  }
+
+  .snc-plp--product-price-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .snc-plp--product-compare-price {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    color: rgba(0, 0, 0, 0.4);
+    text-decoration: line-through;
+  }
+
+  .snc-plp--product-price {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    font-weight: normal;
+    color: #000000;
+  }
+
+  .snc-plp--add-container {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    z-index: 2;
+  }
+
+  .snc-plp--add-wrapper {
+    display: flex;
+    align-items: center;
+    background: #ffffff;
+    border-radius: 1000px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .snc-plp--sizes-inline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    max-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    opacity: 0;
+    transition: max-width 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
+                opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .snc-plp--sizes-inline::-webkit-scrollbar {
+    display: none;
+  }
+
+  .snc-plp--add-container:hover .snc-plp--sizes-inline {
+    max-width: 400px;
+    padding: 0 8px 0 16px;
+    opacity: 1;
+  }
+
+  .snc-plp--add-button {
+    width: 49px;
+    height: 49px;
+    border-radius: 50%;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 2;
+    transition: width 0.3s ease, border-radius 0.3s ease, background-color 0.3s ease;
+    overflow: hidden;
+  }
+
+  .snc-plp--plus-icon {
+    width: 18px;
+    height: 18px;
+    display: block;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+
+  .snc-plp--size-option {
+    background: none;
+    border: none;
+    padding: 6px 4px;
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 16px;
+    font-weight: 700;
+    color: #2A4432;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    line-height: 1;
+    white-space: nowrap;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .snc-plp--size-option:hover:not(:disabled) {
+    background: rgba(42, 68, 50, 0.1);
+    transform: scale(1.05);
+  }
+
+  .snc-plp--size-option:active:not(:disabled) {
+    background: rgba(42, 68, 50, 0.2);
+    transform: scale(0.95);
+  }
+
+  .snc-plp--size-option:disabled {
+    display: none;
+  }
+
+  .snc-plp--check-icon {
+    width: 18px;
+    height: 18px;
+    display: block;
+  }
+
+  /* Estilos para producto de variante única (Agregar) */
+  .snc-plp--single-variant .snc-plp--add-button {
+    /* Mantener estilo por defecto (círculo) */
+  }
+  
+  .snc-plp--single-variant .snc-plp--plus-icon {
+    display: block;
+  }
+  
+  .snc-plp--single-variant .snc-plp--add-button::after {
+    content: 'Agregar';
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 16px;
+    font-weight: 700;
+    color: #2A4432;
+    line-height: 1;
+    white-space: nowrap;
+    display: none;
+  }
+
+  /* Hover en variante única: expandir y mostrar texto */
+  .snc-plp--single-variant .snc-plp--add-container:hover .snc-plp--add-button {
+    width: 110px;
+    padding: 0 20px;
+    border-radius: 100px;
+  }
+  .snc-plp--single-variant .snc-plp--add-container:hover .snc-plp--plus-icon {
+    display: none;
+  }
+  .snc-plp--single-variant .snc-plp--add-container:hover .snc-plp--add-button::after {
+    display: block;
+  }
+
+  .snc-plp--add-container.is-success .snc-plp--sizes-inline {
+    max-width: 0 !important;
+    padding: 0 !important;
+    opacity: 0 !important;
+  }
+
+  .snc-plp--add-container.is-success:hover .snc-plp--sizes-inline {
+    max-width: 0 !important;
+    padding: 0 !important;
+    opacity: 0 !important;
+  }
+
+  .snc-plp--sizes-dropdown {
+    display: none;
+  }
+
+  /* Mensaje sin resultados */
+  .snc-search--no-results {
+    text-align: center;
+    padding: 60px 20px;
+    width: 100%;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    color: #2A4432;
+  }
+
+  .snc-search--no-results h2 {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 32px;
+    margin-bottom: 15px;
+  }
+
+  /* Paginación / Cargar más */
+  .snc-plp--load-more {
+    width: 100%;
+    padding: 40px 20px;
+    text-align: center;
+    order: 4;
+  }
+
+  .snc-plp--load-more-button {
+    background-color: #2A4432;
+    color: #ffffff;
+    border: none;
+    padding: 12px 30px;
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: opacity 0.2s ease;
+    display: inline-block;
+  }
+
+  .snc-plp--load-more-button:hover {
+    opacity: 0.8;
+  }
+
+  .snc-plp--loader {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .snc-plp--spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #2A4432;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  @media (max-width: 1023px) {
+    .snc-search--grid {
+      grid-template-columns: repeat(2, 1fr);
+      padding: 0 16px 20px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .snc-search--title {
+      font-size: 32px;
+    }
+    .snc-search--grid {
+      grid-template-columns: 1fr;
+      padding: 0 15px 20px;
+      gap: 15px;
+    }
+    .snc-search--header-bar {
+      padding: 0 15px;
+      margin-top: 15px;
+    }
+    
+    .snc-plp--product-image-wrapper {
+      height: auto;
+      aspect-ratio: 1 / 1.2;
+    }
+
+    .snc-plp--add-wrapper {
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .snc-plp--add-button {
+      width: 40px;
+      height: 40px;
+    }
+
+    .snc-plp--plus-icon {
+      width: 14px;
+      height: 14px;
+    }
+
+    .snc-plp--sizes-inline {
+      gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .snc-plp--add-container:hover .snc-plp--sizes-inline {
+      max-width: calc(100% - 50px);
+      padding: 0 6px 0 12px;
+    }
+
+    .snc-plp--size-option {
+      font-size: 13px;
+      padding: 4px 2px;
+      flex-shrink: 0;
+    }
+
+    .snc-plp--product-title {
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .snc-plp--product-price,
+    .snc-plp--product-compare-price {
+      font-size: 12px;
+    }
+
+    .snc-plp--product-footer {
+      bottom: 20px;
+      left: 15px;
+      right: 15px;
+      height: 45px;
+    }
+    
+    .snc-plp--favorite-button {
+      top: 15px;
+      right: 15px;
+      width: 20px;
+      height: 18px;
+    }
+
+    .snc-plp--favorite-icon {
+      width: 20px;
+      height: 18px;
+    }
+  }
+</style>
+
+<div class="snc-search--root">
+  <div class="snc-search--header-bar">
+    <h1 class="snc-search--title">
+      {% if search.performed %}
+        Resultados para: "{{ search.terms }}"
+      {% else %}
+        Buscar en la tienda
+      {% endif %}
+    </h1>
+    
+    {% if search.performed %}
+      <div class="snc-search--count">{{ search.results_count }} resultados encontrados</div>
+      
+      <div class="snc-search--suggestions-container" data-search-suggestions-container style="display:none;">
+        <span class="snc-search--suggestions-label">También puedes buscar...</span>
+        <div class="snc-search--suggestions-list" data-search-suggestions-list></div>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if search.performed %}
+    {% paginate search.results by section.settings.products_per_page %}
+      <div class="snc-search--grid" data-products-grid>
+        {% for item in search.results %}
+          {% if item.object_type == 'product' and item.available %}
+            {%- assign col_list = item.collections | map: 'title' | join: '|||' -%}
+            <div class="snc-search-card-wrapper" data-product-handle="{{ item.handle }}" data-product-collections="{{ col_list | escape }}">
+              {% render 'snc-plp-product-card', product: item, loading: 'lazy' %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+      
+      {% if search.results_count == 0 %}
+        <div class="snc-search--no-results">
+          <h2>No encontramos resultados</h2>
+          <p>Intenta con términos diferentes o más generales.</p>
+        </div>
+      {% endif %}
+
+      {% if paginate.pages > paginate.current_page %}
+        <div 
+          class="snc-plp--load-more"
+          data-infinite-scroll
+          data-current-page="{{ paginate.current_page }}"
+          data-total-pages="{{ paginate.pages }}"
+        >
+          <button class="snc-plp--load-more-button" type="button">Cargar Más</button>
+          <div class="snc-plp--loader" style="display: none;">
+            <div class="snc-plp--spinner"></div>
+            <p>Cargando más resultados...</p>
+          </div>
+        </div>
+      {% endif %}
+    {% endpaginate %}
+  {% endif %}
+</div>
+
+<script>
+  (function() {
+    // Lógica para sugerencias de búsqueda
+    const container = document.querySelector('[data-search-suggestions-container]');
+    const list = document.querySelector('[data-search-suggestions-list]');
+    const searchTerm = "{{ search.terms | escape }}";
+    
+    if (container && list && searchTerm) {
+      fetch(`/search/suggest.json?q=${encodeURIComponent(searchTerm)}&resources[type]=query,product&resources[limit]=4`)
+        .then(res => res.json())
+        .then(data => {
+          const suggestions = [];
+          
+          // Agregar sugerencias de consulta (términos relacionados)
+          if (data.resources.results.queries && data.resources.results.queries.length > 0) {
+            data.resources.results.queries.forEach(q => {
+              if (q.text.toLowerCase() !== searchTerm.toLowerCase()) {
+                 suggestions.push({ text: q.text, url: q.url });
+              }
+            });
+          }
+          
+          // Agregar sugerencias de productos (títulos) si hay pocas consultas
+          if (suggestions.length < 4 && data.resources.results.products && data.resources.results.products.length > 0) {
+             data.resources.results.products.forEach(p => {
+               suggestions.push({ text: p.title, url: p.url });
+             });
+          }
+          
+          if (suggestions.length > 0) {
+            suggestions.slice(0, 5).forEach(s => {
+              const link = document.createElement('a');
+              link.href = s.url;
+              link.className = 'snc-search--suggestion-pill';
+              link.innerHTML = s.text.replace(new RegExp(`(${searchTerm})`, 'gi'), '<strong>$1</strong>');
+              list.appendChild(link);
+            });
+            container.style.display = 'flex';
+          }
+        })
+        .catch(e => console.error(e));
+    }
+
+    // Lógica de Cargar Más (simplificada de PLP)
+    const loadMoreContainer = document.querySelector('[data-infinite-scroll]');
+    if (loadMoreContainer) {
+      const btn = loadMoreContainer.querySelector('.snc-plp--load-more-button');
+      const loader = loadMoreContainer.querySelector('.snc-plp--loader');
+      const grid = document.querySelector('[data-products-grid]');
+      
+      if (btn && grid) {
+        btn.addEventListener('click', function() {
+          const currentPage = parseInt(loadMoreContainer.dataset.currentPage);
+          const totalPages = parseInt(loadMoreContainer.dataset.totalPages);
+          
+          if (currentPage < totalPages) {
+            btn.style.display = 'none';
+            loader.style.display = 'flex';
+            
+            const nextPage = currentPage + 1;
+            const url = new URL(window.location.href);
+            url.searchParams.set('page', nextPage);
+            
+            fetch(url)
+              .then(res => res.text())
+              .then(html => {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const newItems = doc.querySelectorAll('[data-products-grid] .snc-plp--product-card');
+                
+                newItems.forEach(item => grid.appendChild(item));
+                
+                loadMoreContainer.dataset.currentPage = nextPage;
+                loader.style.display = 'none';
+                
+                if (nextPage < totalPages) {
+                  btn.style.display = 'inline-block';
+                } else {
+                  loadMoreContainer.style.display = 'none';
+                }
+              });
+          }
+        });
+      }
+    }
+    
+    // Funciones de carrito y wishlist copiadas de PLP
+    function updateCartCount() {
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', '/cart.js', true);
+      xhr.setRequestHeader('Accept', 'application/json');
+      
+      xhr.onload = function() {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            const cartData = JSON.parse(xhr.responseText);
+            const itemCount = cartData.item_count;
+            
+            document.querySelectorAll('.custom-header--cart-count').forEach(function(countEl) {
+              if (itemCount > 0) {
+                countEl.textContent = itemCount;
+                countEl.style.display = 'flex';
+                countEl.classList.remove('is-bumping');
+                void countEl.offsetWidth;
+                countEl.classList.add('is-bumping');
+              } else {
+                countEl.style.display = 'none';
+              }
+            });
+            
+            if (typeof window.updateSideCart === 'function') {
+              window.updateSideCart();
+            }
+          } catch(e) {}
+        }
+      };
+      xhr.send();
+    }
+
+    function attachProductCardListeners(section) {
+      const productCards = section.querySelectorAll('.snc-plp--product-card');
+      const checkSVG = `<svg class="snc-plp--check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+      
+      section.querySelectorAll('.snc-plp--add-container').forEach(function(container) {
+        container.addEventListener('click', function(e) {
+          e.preventDefault();
+        }, { capture: false });
+      });
+      
+      function showAddedFeedback(card) {
+        try {
+          const button = card.querySelector('.snc-plp--add-button');
+          const sizesInline = card.querySelector('.snc-plp--sizes-inline');
+          const addContainer = card.querySelector('.snc-plp--add-container');
+          
+          if (sizesInline) {
+            sizesInline.style.maxWidth = '0';
+            sizesInline.style.padding = '0';
+            sizesInline.style.opacity = '0';
+          }
+          
+          if (button) {
+            const plusIcon = button.querySelector('.snc-plp--plus-icon');
+            if (plusIcon) plusIcon.style.display = 'none';
+            button.insertAdjacentHTML('beforeend', checkSVG);
+            button.style.backgroundColor = '#2A4432';
+          }
+          
+          if (addContainer) addContainer.classList.add('is-success');
+          
+          setTimeout(() => {
+            try {
+              if (button) {
+                const checkIcon = button.querySelector('.snc-plp--check-icon');
+                if (checkIcon) checkIcon.remove();
+                const plusIcon = button.querySelector('.snc-plp--plus-icon');
+                if (plusIcon) plusIcon.style.display = '';
+                button.style.backgroundColor = '';
+              }
+              if (sizesInline) {
+                sizesInline.style.maxWidth = '';
+                sizesInline.style.padding = '';
+                sizesInline.style.opacity = '';
+              }
+              if (addContainer) addContainer.classList.remove('is-success');
+            } catch (e) {}
+          }, 2000);
+        } catch (error) {}
+      }
+      
+      function addToCart(variantId, card, buttonEl) {
+        if (!variantId) return;
+        const numericVariantId = parseInt(variantId, 10);
+        if (isNaN(numericVariantId)) return;
+        
+        if (buttonEl) {
+          buttonEl.disabled = true;
+          buttonEl.style.opacity = '0.5';
+        }
+        
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/cart/add.js', true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.setRequestHeader('Accept', 'application/json');
+        
+        xhr.onload = function() {
+          showAddedFeedback(card);
+          setTimeout(() => updateCartCount(), 300);
+          if (buttonEl) {
+            buttonEl.disabled = false;
+            buttonEl.style.opacity = '';
+          }
+        };
+        
+        xhr.onerror = function() {
+          showAddedFeedback(card);
+          if (buttonEl) {
+            buttonEl.disabled = false;
+            buttonEl.style.opacity = '';
+          }
+        };
+        
+        xhr.send(JSON.stringify({ items: [{ id: numericVariantId, quantity: 1 }] }));
+      }
+      
+      productCards.forEach(function(card) {
+        const addButton = card.querySelector('.snc-plp--add-button');
+        const sizeOptions = card.querySelectorAll('.snc-plp--size-option');
+
+        if (sizeOptions.length > 0) {
+          sizeOptions.forEach(function(option) {
+            option.onclick = function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              if (this.disabled) return false;
+              addToCart(this.getAttribute('data-variant-id'), card, this);
+              return false;
+            };
+          });
+          if (addButton) {
+            addButton.onclick = function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              return false;
+            };
+          }
+        } else if (addButton) {
+          // Marcar como variante única para estilos CSS (mostrar "Agregar")
+          card.classList.add('snc-plp--single-variant');
+          addButton.onclick = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const productHandle = card.dataset.productHandle;
+            if (!productHandle) return false;
+            fetch('/products/' + productHandle + '.js')
+              .then(response => response.json())
+              .then(productData => {
+                const variant = productData.variants.find(v => v.available) || productData.variants[0];
+                if (variant) addToCart(variant.id, card, addButton);
+              });
+            return false;
+          };
+        }
+      });
+    }
+    
+    // Inicializar listeners
+    attachProductCardListeners(document);
+  })();
+</script>

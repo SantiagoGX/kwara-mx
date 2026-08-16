@@ -1,0 +1,178 @@
+{% schema %}
+{
+  "name": "SNC Info Hero",
+  "class": "section--snc-info-hero",
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Imagen de fondo"
+    },
+    {
+      "type": "range",
+      "id": "height_vh",
+      "min": 50,
+      "max": 100,
+      "step": 5,
+      "unit": "vh",
+      "label": "Altura de la sección",
+      "default": 80
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Título",
+      "default": "Título del Hero"
+    },
+    {
+      "type": "range",
+      "id": "title_size",
+      "min": 10,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "label": "Tamaño del título",
+      "default": 50
+    },
+    {
+      "type": "textarea",
+      "id": "subtitle",
+      "label": "Subtítulo",
+      "default": "Subtítulo descriptivo de la sección"
+    },
+    {
+      "type": "range",
+      "id": "subtitle_size",
+      "min": 10,
+      "max": 50,
+      "step": 1,
+      "unit": "px",
+      "label": "Tamaño del subtítulo",
+      "default": 20
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Color del texto",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "overlay_color",
+      "label": "Color del overlay",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "label": "Opacidad del overlay",
+      "default": 30
+    }
+  ],
+  "presets": [
+    {
+      "name": "SNC Info Hero"
+    }
+  ]
+}
+{% endschema %}
+
+<style>
+  .snc-info-hero--root {
+    margin: 0 20px 20px 20px;
+    margin-top: calc(var(--custom-header-total-height, 66.53px) + 20px);
+    width: calc(100% - 40px);
+    height: {{ section.settings.height_vh }}vh;
+    min-height: 50vh;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    background-size: cover;
+    background-position: center;
+    background-color: #f5f5f5;
+    {% if section.settings.image != blank %}
+      background-image: url({{ section.settings.image | image_url: width: 2000 }});
+    {% endif %}
+  }
+
+  .snc-info-hero--overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: {{ section.settings.overlay_color }};
+    opacity: {{ section.settings.overlay_opacity | divided_by: 100.0 }};
+    z-index: 1;
+  }
+
+  .snc-info-hero--content {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    padding: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    height: 100%;
+    color: {{ section.settings.text_color }};
+    text-align: left;
+  }
+
+  .snc-info-hero--title {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: {{ section.settings.title_size }}px;
+    line-height: 1.1;
+    margin: 0;
+    font-weight: normal;
+    color: currentColor;
+  }
+
+  .snc-info-hero--subtitle {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: {{ section.settings.subtitle_size }}px;
+    line-height: 1.4;
+    margin: 0 0 10px 0;
+    color: currentColor;
+  }
+  
+  @media (max-width: 768px) {
+    .snc-info-hero--root {
+       margin: 10px;
+       width: calc(100% - 20px);
+       border-radius: 8px;
+       padding: 0;
+    }
+    
+    .snc-info-hero--content {
+      padding: 30px;
+    }
+
+    .snc-info-hero--title {
+      font-size: calc({{ section.settings.title_size }}px * 0.7);
+    }
+    .snc-info-hero--subtitle {
+      font-size: calc({{ section.settings.subtitle_size }}px * 0.9);
+    }
+  }
+</style>
+
+<div class="snc-info-hero--root">
+  <div class="snc-info-hero--overlay"></div>
+  <div class="snc-info-hero--content">
+    {%- if section.settings.subtitle != blank -%}
+      <div class="snc-info-hero--subtitle">{{ section.settings.subtitle | escape }}</div>
+    {%- endif -%}
+    {%- if section.settings.title != blank -%}
+      <h2 class="snc-info-hero--title">{{ section.settings.title | escape }}</h2>
+    {%- endif -%}
+  </div>
+</div>

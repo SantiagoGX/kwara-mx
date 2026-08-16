@@ -1,0 +1,307 @@
+{% schema %}
+{
+  "name": "SNC FAQ",
+  "class": "section--snc-faq",
+  "settings": [
+    {
+      "type": "range",
+      "id": "margin_top",
+      "min": 0,
+      "max": 200,
+      "step": 5,
+      "unit": "px",
+      "label": "Espaciado superior",
+      "default": 60
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Título",
+      "default": "Preguntas Frecuentes"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Texto descriptivo"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "faq_item",
+      "name": "Pregunta",
+      "limit": 20,
+      "settings": [
+        {
+          "type": "text",
+          "id": "question",
+          "label": "Pregunta",
+          "default": "¿Pregunta?"
+        },
+        {
+          "type": "richtext",
+          "id": "answer",
+          "label": "Respuesta",
+          "default": "<p>Respuesta detallada aquí.</p>"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "SNC FAQ",
+      "blocks": [
+        {
+          "type": "faq_item",
+          "settings": {
+            "question": "¿Cómo puedo realizar un pedido?",
+            "answer": "<p>Simplemente selecciona tus productos favoritos, agrégalos al carrito y sigue los pasos de pago.</p>"
+          }
+        },
+        {
+          "type": "faq_item",
+          "settings": {
+            "question": "¿Cuáles son los tiempos de envío?",
+            "answer": "<p>Nuestros envíos estándar toman de 3 a 5 días hábiles.</p>"
+          }
+        },
+        {
+          "type": "faq_item",
+          "settings": {
+            "question": "¿Tienen cambios y devoluciones?",
+            "answer": "<p>Sí, aceptamos cambios dentro de los 30 días posteriores a tu compra.</p>"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}
+
+<style>
+  .snc-faq--root {
+    max-width: 759px;
+    margin: {{ section.settings.margin_top }}px auto 60px;
+    padding: 0 20px;
+    text-align: left;
+    position: relative;
+    z-index: 5;
+    background: #fff;
+  }
+
+  .snc-faq--header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+
+  .snc-faq--title {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 48px;
+    color: #2A4432;
+    margin: 0 0 15px 0;
+    line-height: 1.2;
+  }
+
+  .snc-faq--text {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 16px;
+    color: #333;
+    line-height: 1.6;
+  }
+  
+  .snc-faq--text p {
+    margin: 0;
+  }
+
+  .snc-faq--list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .snc-faq--item {
+    background: #ffffff;
+    border-radius: 8px;
+    border: 1px solid rgba(42, 68, 50, 0.12);
+    overflow: hidden;
+  }
+
+  .snc-faq--question {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 30px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 20px;
+    color: #2A4432;
+    transition: color 0.2s ease;
+  }
+
+  .snc-faq--question:hover {
+    opacity: 0.8;
+  }
+
+  .snc-faq--icon {
+    width: 16px;
+    height: 16px;
+    position: relative;
+    flex-shrink: 0;
+    margin-left: 20px;
+    transition: transform 0.3s ease;
+  }
+
+  .snc-faq--icon::before,
+  .snc-faq--icon::after {
+    content: '';
+    position: absolute;
+    background-color: #2A4432;
+    border-radius: 2px;
+  }
+  
+  /* Horizontal line */
+  .snc-faq--icon::before {
+    top: 7px;
+    left: 0;
+    width: 16px;
+    height: 2px;
+  }
+
+  /* Vertical line */
+  .snc-faq--icon::after {
+    top: 0;
+    left: 7px;
+    width: 2px;
+    height: 16px;
+  }
+
+  .snc-faq--item.is-open .snc-faq--icon {
+    transform: rotate(45deg);
+  }
+
+  .snc-faq--answer {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease-out;
+  }
+
+  .snc-faq--answer-content {
+    padding: 0 30px 30px;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 16px;
+    line-height: 1.6;
+    color: #333;
+  }
+  
+  .snc-faq--answer-content p {
+    margin: 0;
+  }
+  
+  .snc-faq--answer-content p + p {
+    margin-top: 10px;
+  }
+  
+  .snc-faq--answer-content a {
+    color: #2A4432;
+    text-decoration: underline;
+  }
+
+  @media (max-width: 768px) {
+    .snc-faq--title {
+      font-size: 36px;
+    }
+    .snc-faq--question {
+      font-size: 18px;
+      padding: 20px 0;
+    }
+    .snc-faq--answer-content {
+      padding-right: 0;
+    }
+    .snc-faq--item {
+      border: none;
+      box-shadow: none;
+      background: transparent;
+    }
+    .snc-faq--list {
+      gap: 12px;
+    }
+    .snc-faq--question {
+      border-bottom: 1px solid rgba(42, 68, 50, 0.12);
+    }
+  }
+</style>
+
+<div class="snc-faq--root">
+  <div class="snc-faq--header">
+    {%- if section.settings.title != blank -%}
+      <h2 class="snc-faq--title">{{ section.settings.title | escape }}</h2>
+    {%- endif -%}
+    {%- if section.settings.text != blank -%}
+      <div class="snc-faq--text">{{ section.settings.text }}</div>
+    {%- endif -%}
+  </div>
+
+  <div class="snc-faq--list">
+    {%- for block in section.blocks -%}
+      <div class="snc-faq--item" {{ block.shopify_attributes }}>
+        <button class="snc-faq--question" type="button" aria-expanded="false">
+          <span>{{ block.settings.question | escape }}</span>
+          <span class="snc-faq--icon"></span>
+        </button>
+        <div class="snc-faq--answer">
+          <div class="snc-faq--answer-content">
+            {{ block.settings.answer }}
+          </div>
+        </div>
+      </div>
+    {%- endfor -%}
+  </div>
+</div>
+
+<script>
+  (function() {
+    function initFAQ() {
+      const section = document.querySelector('.section--snc-faq');
+      if (!section) return;
+      
+      const items = section.querySelectorAll('.snc-faq--item');
+      
+      items.forEach(item => {
+        const oldBtn = item.querySelector('.snc-faq--question');
+        const newBtn = oldBtn.cloneNode(true);
+        oldBtn.parentNode.replaceChild(newBtn, oldBtn);
+        
+        const answerDiv = item.querySelector('.snc-faq--answer');
+        
+        newBtn.addEventListener('click', () => {
+          const isOpen = item.classList.contains('is-open');
+          
+          // Cerrar otros items (comportamiento acordeón)
+          items.forEach(otherItem => {
+            if (otherItem !== item && otherItem.classList.contains('is-open')) {
+              otherItem.classList.remove('is-open');
+              otherItem.querySelector('.snc-faq--question').setAttribute('aria-expanded', 'false');
+              otherItem.querySelector('.snc-faq--answer').style.maxHeight = null;
+            }
+          });
+          
+          if (isOpen) {
+            item.classList.remove('is-open');
+            newBtn.setAttribute('aria-expanded', 'false');
+            answerDiv.style.maxHeight = null;
+          } else {
+            item.classList.add('is-open');
+            newBtn.setAttribute('aria-expanded', 'true');
+            answerDiv.style.maxHeight = answerDiv.scrollHeight + 'px';
+          }
+        });
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', initFAQ);
+    document.addEventListener('shopify:section:load', initFAQ);
+  })();
+</script>

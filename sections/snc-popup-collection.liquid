@@ -1,0 +1,969 @@
+{%- liquid
+  assign section_id = section.id
+  assign enabled = section.settings.enable
+  assign trigger = section.settings.trigger_type
+  assign url_param = section.settings.url_param | default: 'kwara-collection'
+  assign legacy_suppress = section.settings.suppress_days | default: 30
+  assign dismiss_days = section.settings.suppress_days_after_dismiss | default: legacy_suppress
+  assign subscribe_days = section.settings.suppress_days_after_subscribe | default: legacy_suppress
+  assign duplicate_days = section.settings.suppress_days_after_duplicate | default: subscribe_days
+  assign scroll_storage_mode = section.settings.scroll_storage_mode | default: ''
+  assign scroll_mode_resolved = 'respect'
+  if scroll_storage_mode == 'everyone'
+    assign scroll_mode_resolved = 'everyone'
+  elsif scroll_storage_mode == '' and section.settings.collection_trigger_audience == 'everyone_on_trigger'
+    assign scroll_mode_resolved = 'everyone'
+  endif
+  assign ls_key = 'kwara_popup_collection_v1'
+-%}
+
+{%- if enabled -%}
+
+<style>
+  #shopify-section-{{ section_id }} {
+    display: contents;
+  }
+
+  /* ─── Keyframes ─────────────────────────────────────────── */
+
+  @keyframes collection-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes kwara-collection-drift {
+    from { transform: scale(1); }
+    to   { transform: scale(1.08); }
+  }
+
+  @keyframes kwara-diamond-pulse {
+    0%,  100% { opacity: 0.6; transform: rotate(45deg) scale(1);   }
+    50%       { opacity: 1;   transform: rotate(45deg) scale(1.3); }
+  }
+
+  /* ─── Overlay ───────────────────────────────────────────── */
+
+  .kwara-collection-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+
+  .kwara-collection-overlay.is-open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .kwara-collection-overlay.kwara-collection-overlay--theme-editor {
+    z-index: 10003;
+    background: rgba(22, 28, 24, 0.36);
+  }
+
+  /* ─── Modal ─────────────────────────────────────────────── */
+
+  .kwara-collection-modal {
+    position: relative;
+    width: 100%;
+    max-width: 540px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transform: scale(0.94) translateY(24px);
+    transition:
+      transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+      opacity   0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    min-height: 600px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .kwara-collection-overlay.is-open .kwara-collection-modal {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+
+  /* Grain texture overlay */
+  .kwara-collection-modal::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+    background-size: 160px;
+  }
+
+  /* ─── Background image + Ken Burns ─────────────────────── */
+
+  .kwara-collection-bg {
+    position: absolute;
+    inset: 0;
+    background-color: #2a4432;
+    background-size: cover;
+    background-position: center top;
+  }
+
+  .kwara-collection-bg img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    animation: kwara-collection-drift 14s ease-in-out infinite alternate;
+  }
+
+  /* Dark gradient overlay — more dramatic */
+  .kwara-collection-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(20, 38, 28, 0.2)  0%,
+      rgba(20, 38, 28, 0.5)  35%,
+      rgba(20, 38, 28, 0.88) 70%,
+      rgba(10, 20, 15, 0.97) 100%
+    );
+  }
+
+  /* ─── Content stagger: default (hidden) ─────────────────── */
+
+  .kwara-collection-ornament,
+  .kwara-collection-pretitle,
+  .kwara-collection-heading,
+  .kwara-collection-badge,
+  .kwara-collection-description,
+  .kwara-collection-form,
+  .kwara-collection-privacy {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+
+  /* ─── Content stagger: revealed on open ─────────────────── */
+
+  .kwara-collection-overlay.is-open .kwara-collection-ornament    { opacity: 1; transform: translateY(0); transition-delay: 0.05s; }
+  .kwara-collection-overlay.is-open .kwara-collection-pretitle    { opacity: 1; transform: translateY(0); transition-delay: 0.15s; }
+  .kwara-collection-overlay.is-open .kwara-collection-heading     { opacity: 1; transform: translateY(0); transition-delay: 0.2s;  }
+  .kwara-collection-overlay.is-open .kwara-collection-badge       { opacity: 1; transform: translateY(0); transition-delay: 0.3s;  }
+  .kwara-collection-overlay.is-open .kwara-collection-description { opacity: 1; transform: translateY(0); transition-delay: 0.4s;  }
+  .kwara-collection-overlay.is-open .kwara-collection-form        { opacity: 1; transform: translateY(0); transition-delay: 0.5s;  }
+  .kwara-collection-overlay.is-open .kwara-collection-privacy     { opacity: 1; transform: translateY(0); transition-delay: 0.6s;  }
+
+  /* ─── Content wrapper ───────────────────────────────────── */
+
+  .kwara-collection-content {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 44px 52px;
+    color: #ffffff;
+  }
+
+  /* ─── Ornament ──────────────────────────────────────────── */
+
+  .kwara-collection-ornament {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+
+  .kwara-collection-ornament-line {
+    width: 32px;
+    height: 1px;
+    background: rgba(248, 245, 237, 0.6);
+  }
+
+  .kwara-collection-ornament-diamond {
+    width: 5px;
+    height: 5px;
+    background: #f8f5ed;
+    flex-shrink: 0;
+    animation: kwara-diamond-pulse 3s ease-in-out infinite;
+  }
+
+  /* ─── Pretitle ──────────────────────────────────────────── */
+
+  .kwara-collection-pretitle {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 9px;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: #f8f5ed;
+    margin-bottom: 20px;
+    opacity: 0.85;
+  }
+
+  /* ─── Heading ───────────────────────────────────────────── */
+
+  .kwara-collection-heading {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 68px;
+    line-height: 1.05;
+    color: #ffffff;
+    margin-bottom: 18px;
+    font-weight: normal;
+    letter-spacing: 0.02em;
+  }
+
+  /* ─── Badge ─────────────────────────────────────────────── */
+
+  .kwara-collection-badge {
+    display: inline-block;
+    border: 1px solid rgba(248, 245, 237, 0.45);
+    padding: 6px 16px;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: #f8f5ed;
+    border-radius: 50px;
+    margin-bottom: 24px;
+    background: rgba(248, 245, 237, 0.08);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  /* ─── Description ───────────────────────────────────────── */
+
+  .kwara-collection-description {
+    font-family: var(--font--paragraph--family, 'Inconsolata', monospace);
+    font-size: 13px;
+    line-height: 1.7;
+    color: rgba(255, 255, 255, 0.78);
+    margin-bottom: 34px;
+    max-width: 360px;
+  }
+
+  /* ─── Form ──────────────────────────────────────────────── */
+
+  .kwara-collection-form {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Input — borde completo redondeado (alineado con Welcome) */
+  .kwara-collection-input {
+    height: 52px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1.5px solid rgba(248, 245, 237, 0.35);
+    border-radius: 8px;
+    padding: 0 16px;
+    font-family: var(--font--paragraph--family, 'Inconsolata', monospace);
+    font-size: 14px;
+    color: #ffffff;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s ease, background 0.2s ease;
+    box-sizing: border-box;
+  }
+
+  .kwara-collection-input:focus {
+    border-color: rgba(248, 245, 237, 0.75);
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .kwara-collection-input::placeholder {
+    color: rgba(255, 255, 255, 0.45);
+  }
+
+  /* Button */
+  .kwara-collection-btn {
+    position: relative;
+    overflow: hidden;
+    height: 52px;
+    background: #f8f5ed;
+    color: #2a4432;
+    border: none;
+    border-radius: 50px;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.2s ease, color 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-weight: 600;
+  }
+
+  /* Shimmer sweep */
+  .kwara-collection-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+    transform: skewX(-20deg);
+    transition: left 0.5s ease;
+  }
+
+  .kwara-collection-btn:hover::before {
+    left: 150%;
+  }
+
+  .kwara-collection-btn:hover {
+    background: #ffffff;
+    color: #212121;
+  }
+
+  .kwara-collection-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .kwara-collection-btn .btn-spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(42, 68, 50, 0.3);
+    border-top-color: #2a4432;
+    border-radius: 50%;
+    animation: collection-spin 0.7s linear infinite;
+    display: none;
+    flex-shrink: 0;
+  }
+
+  .kwara-collection-btn.is-loading .btn-spinner {
+    display: block;
+  }
+
+  .kwara-collection-btn.is-loading .btn-label {
+    display: none;
+  }
+
+  /* ─── Messages ──────────────────────────────────────────── */
+
+  .kwara-collection-message {
+    font-family: var(--font--paragraph--family, 'Inconsolata', monospace);
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 10px 14px;
+    border-radius: 8px;
+    display: none;
+    text-align: left;
+  }
+
+  .kwara-collection-message.is-success {
+    display: block;
+    background: rgba(248, 245, 237, 0.15);
+    color: #f8f5ed;
+    border-left: 3px solid #f8f5ed;
+  }
+
+  .kwara-collection-message.is-error {
+    display: block;
+    background: rgba(180, 80, 80, 0.2);
+    color: #ffb3b3;
+    border-left: 3px solid #ffb3b3;
+  }
+
+  /* ─── Privacy note ──────────────────────────────────────── */
+
+  .kwara-collection-privacy {
+    font-family: var(--font--paragraph--family, 'Inconsolata', monospace);
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.35);
+    margin-top: 16px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* ─── Close button ──────────────────────────────────────── */
+
+  .kwara-collection-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(248, 245, 237, 0.28);
+    border-radius: 8px;
+    cursor: pointer;
+    z-index: 10;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .kwara-collection-close:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .kwara-collection-close svg {
+    width: 12px;
+    height: 12px;
+    stroke: #f8f5ed;
+    stroke-width: 2;
+  }
+
+  /* ─── Mobile ─────────────────────────────────────────────── */
+
+  @media screen and (max-width: 540px) {
+    .kwara-collection-content {
+      padding: 52px 28px 44px;
+    }
+
+    .kwara-collection-heading {
+      font-size: 48px;
+    }
+  }
+</style>
+
+<div
+  class="kwara-collection-overlay"
+  id="kwara-collection-overlay"
+  role="dialog"
+  aria-modal="true"
+  aria-label="{{ section.settings.heading | default: 'Nueva Colección' | escape }}"
+>
+  <div class="kwara-collection-modal">
+
+    <div class="kwara-collection-bg">
+      {%- if section.settings.image_desktop != blank -%}
+        <img
+          src="{{ section.settings.image_desktop | image_url: width: 800 }}"
+          alt="{{ section.settings.image_alt | default: section.settings.heading | default: 'Kwara' | escape }}"
+          width="800"
+          height="1000"
+          loading="lazy"
+        >
+      {%- endif -%}
+    </div>
+
+    <div class="kwara-collection-content">
+
+      <div class="kwara-collection-ornament">
+        <span class="kwara-collection-ornament-line"></span>
+        <span class="kwara-collection-ornament-diamond"></span>
+        <span class="kwara-collection-ornament-line"></span>
+      </div>
+
+      <p class="kwara-collection-pretitle">{{ section.settings.pretitle | default: 'Lista de Espera Exclusiva' | escape }}</p>
+
+      <h2 class="kwara-collection-heading">{{ section.settings.heading | default: 'KWARA KIDS' | escape }}</h2>
+
+      <span class="kwara-collection-badge">{{ section.settings.badge_label | default: 'Próximamente' | escape }}</span>
+
+      <p class="kwara-collection-description">{{ section.settings.subtitle | default: 'Sé el primero en descubrir nuestra nueva colección infantil. Inscríbete y accede antes que nadie.' | escape }}</p>
+
+      <form id="kwara-collection-form" novalidate>
+        <div class="kwara-collection-form" id="kwara-collection-fields">
+          <input
+            class="kwara-collection-input"
+            type="email"
+            name="email"
+            placeholder="{{ section.settings.placeholder | default: 'Tu correo electrónico' | escape }}"
+            autocomplete="email"
+            required
+          >
+          <button type="submit" class="kwara-collection-btn" id="kwara-collection-btn">
+            <span class="btn-label">{{ section.settings.button_label | default: 'UNIRME A LA LISTA' | escape }}</span>
+            <span class="btn-spinner" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="kwara-collection-message" id="kwara-collection-message" role="alert"></div>
+      </form>
+
+      <p class="kwara-collection-privacy">{{ section.settings.privacy_note | default: 'Sin spam. Cancela cuando quieras.' | escape }}</p>
+
+    </div>
+
+    <button class="kwara-collection-close" id="kwara-collection-close-btn" type="button" aria-label="{{ section.settings.close_aria_label | default: 'Cerrar' | escape }}">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <line x1="5" y1="5" x2="19" y2="19"/>
+        <line x1="19" y1="5" x2="5" y2="19"/>
+      </svg>
+    </button>
+
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  var SECTION_ID = {{ section.id | json }};
+  var LIST_ID = {{ section.settings.klaviyo_list_id | json }};
+
+  var MSG = {
+    invalidEmail: {{ section.settings.error_invalid_email | default: 'Por favor ingresa un correo válido.' | json }},
+    networkError: {{ section.settings.error_generic | default: 'Algo salió mal. Inténtalo de nuevo.' | json }},
+    duplicateSuccess: {{ section.settings.message_already_on_list | default: '¡Ya estás en la lista! Te avisaremos muy pronto.' | json }},
+    success: {{ section.settings.success_message | default: '¡Reservado! Te avisaremos antes que nadie.' | json }}
+  };
+
+  var LS_KEY = '{{ ls_key }}';
+  var DISMISS_DAYS = {{ dismiss_days }};
+  var SUBSCRIBE_DAYS = {{ subscribe_days }};
+  var DUPLICATE_DAYS = {{ duplicate_days }};
+  var DAY_MS = 24 * 60 * 60 * 1000;
+  var TRIGGER = {{ trigger | json }};
+  var URL_PARAM = '{{ url_param }}';
+  var SCROLL_STORAGE_MODE = {{ scroll_mode_resolved | json }};
+
+  function ignoreStorageForScrollOnly() {
+    return TRIGGER === 'scroll_50' && SCROLL_STORAGE_MODE === 'everyone';
+  }
+
+  function readCollectionState() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (!raw) return { d: null, s: null, k: null };
+      var trimmed = raw.trim();
+      var legacy = parseInt(trimmed, 10);
+      if (!isNaN(legacy) && String(legacy) === trimmed) {
+        return { d: legacy, s: null, k: null };
+      }
+      var o = JSON.parse(raw);
+      return {
+        d: o.d != null ? o.d : null,
+        s: o.s != null ? o.s : null,
+        k: o.k != null ? o.k : null
+      };
+    } catch (e) {
+      return { d: null, s: null, k: null };
+    }
+  }
+
+  function writeCollectionState(o) {
+    if (ignoreStorageForScrollOnly()) return;
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({ d: o.d || null, s: o.s || null, k: o.k || null }));
+    } catch (e) {}
+  }
+
+  function isDismissed() {
+    if (ignoreStorageForScrollOnly()) return false;
+    var st = readCollectionState();
+    var now = Date.now();
+    if (st.k != null && DUPLICATE_DAYS > 0 && now - st.k < DUPLICATE_DAYS * DAY_MS) return true;
+    if (st.s != null && SUBSCRIBE_DAYS > 0 && now - st.s < SUBSCRIBE_DAYS * DAY_MS) return true;
+    if (st.d != null && DISMISS_DAYS > 0 && now - st.d < DISMISS_DAYS * DAY_MS) return true;
+    return false;
+  }
+
+  function recordCollectionDismiss() {
+    if (ignoreStorageForScrollOnly()) return;
+    var st = readCollectionState();
+    st.d = Date.now();
+    writeCollectionState(st);
+  }
+
+  function recordCollectionSubscribe() {
+    if (ignoreStorageForScrollOnly()) return;
+    var st = readCollectionState();
+    st.s = Date.now();
+    writeCollectionState(st);
+  }
+
+  function recordCollectionDuplicate() {
+    if (ignoreStorageForScrollOnly()) return;
+    var st = readCollectionState();
+    st.k = Date.now();
+    writeCollectionState(st);
+  }
+
+  var overlay = document.getElementById('kwara-collection-overlay');
+  if (!overlay) return;
+
+  function isWelcomeActive() {
+    return window.__kwaraActivePopup === 'welcome' ||
+      !!document.querySelector('.kwara-welcome-overlay.is-open');
+  }
+
+  function openPopup() {
+    window.__kwaraActivePopup = 'collection';
+    overlay.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function requestCollectionOpen() {
+    if (isDismissed()) return;
+    function attempt() {
+      if (isDismissed()) return;
+      if (isWelcomeActive()) {
+        document.addEventListener('kwara:welcome:closed', function onWelcomeClosed() {
+          document.removeEventListener('kwara:welcome:closed', onWelcomeClosed);
+          setTimeout(attempt, 400);
+        });
+        return;
+      }
+      openPopup();
+    }
+    attempt();
+  }
+
+  function closePopup() {
+    var editorPreview = overlay.classList.contains('kwara-collection-overlay--theme-editor');
+    window.__kwaraActivePopup = null;
+    overlay.classList.remove('is-open', 'kwara-collection-overlay--theme-editor');
+    document.body.style.overflow = '';
+    if (!editorPreview) recordCollectionDismiss();
+    if (!editorPreview) {
+      try {
+        overlay.dispatchEvent(new CustomEvent('kwara:popup:closed', { bubbles: true }));
+      } catch (e) {}
+    }
+  }
+
+  document.getElementById('kwara-collection-close-btn').addEventListener('click', closePopup);
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) closePopup();
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && overlay.classList.contains('is-open')) closePopup();
+  });
+
+  // Form AJAX submission
+  var form = document.getElementById('kwara-collection-form');
+  var btn = document.getElementById('kwara-collection-btn');
+  var messageEl = document.getElementById('kwara-collection-message');
+  var fieldsEl = document.getElementById('kwara-collection-fields');
+
+  function showMessage(text, type) {
+    messageEl.textContent = text;
+    messageEl.className = 'kwara-collection-message is-' + type;
+  }
+
+  if (form) {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      var emailInput = form.querySelector('input[type="email"]');
+      var email = emailInput ? emailInput.value.trim() : '';
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showMessage(MSG.invalidEmail, 'error');
+        return;
+      }
+
+      btn.classList.add('is-loading');
+      btn.disabled = true;
+      messageEl.className = 'kwara-collection-message';
+
+      var params = new URLSearchParams();
+      params.append('g', LIST_ID);
+      params.append('email', email);
+      params.append('$fields', '$source');
+      params.append('$source', 'PopupCollection');
+
+      fetch('https://manage.kmail-lists.com/ajax/subscriptions/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString()
+      })
+      .then(function(response) { return response.json(); })
+      .then(function(data) {
+        if (data && data.errors) throw new Error('already_taken');
+        return 'ok';
+      })
+      .then(function() {
+        btn.classList.remove('is-loading');
+        fieldsEl.style.display = 'none';
+        showMessage(MSG.success, 'success');
+        if (!overlay.classList.contains('kwara-collection-overlay--theme-editor')) {
+          recordCollectionSubscribe();
+          setTimeout(closePopup, 3500);
+        }
+      })
+      .catch(function(err) {
+        btn.classList.remove('is-loading');
+        btn.disabled = false;
+        if (err.message === 'already_taken') {
+          showMessage(MSG.duplicateSuccess, 'success');
+          if (!overlay.classList.contains('kwara-collection-overlay--theme-editor')) {
+            recordCollectionDuplicate();
+            setTimeout(closePopup, 2500);
+          }
+        } else {
+          showMessage(MSG.networkError, 'error');
+        }
+      });
+    });
+  }
+
+  function sectionEventMatches(ev) {
+    return ev.detail && ev.detail.sectionId != null && String(ev.detail.sectionId) === String(SECTION_ID);
+  }
+
+  document.addEventListener('shopify:section:select', function(ev) {
+    if (!sectionEventMatches(ev)) return;
+    overlay.classList.add('is-open', 'kwara-collection-overlay--theme-editor');
+    document.body.style.overflow = '';
+  });
+  document.addEventListener('shopify:section:deselect', function(ev) {
+    if (!sectionEventMatches(ev)) return;
+    closePopup();
+  });
+  document.addEventListener('shopify:section:unload', function(ev) {
+    if (!sectionEventMatches(ev)) return;
+    closePopup();
+  });
+
+  // Trigger logic: URL y scroll son mutuamente excluyentes según el disparador
+  if (isDismissed()) return;
+
+  var urlParams = new URLSearchParams(window.location.search);
+
+  if (TRIGGER === 'url_param') {
+    if (!urlParams.has(URL_PARAM)) return;
+    requestCollectionOpen();
+    return;
+  }
+
+  // scroll_50: solo scroll / load; no abrir aunque la URL lleve el parámetro
+  var triggered = false;
+
+  function checkScroll() {
+    if (triggered) return;
+    var scrolled = window.scrollY || document.documentElement.scrollTop;
+    var total = document.documentElement.scrollHeight - window.innerHeight;
+    if (total <= 0) {
+      triggered = true;
+      window.removeEventListener('scroll', checkScroll, { passive: true });
+      requestCollectionOpen();
+      return;
+    }
+    var pct = scrolled / total;
+    if (pct >= 0.50) {
+      triggered = true;
+      window.removeEventListener('scroll', checkScroll, { passive: true });
+      requestCollectionOpen();
+    }
+  }
+
+  window.addEventListener('scroll', checkScroll, { passive: true });
+  window.addEventListener('load', checkScroll);
+
+})();
+</script>
+
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Pop-up Collection",
+  "class": "section--snc-popup-collection",
+  "tag": "div",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Activación"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable",
+      "label": "Activar pop-up",
+      "default": true,
+      "info": "Solo en la plantilla de inicio. Si el Welcome sigue abierto, este pop-up espera a que se cierre. Con scroll 50%, también se evalúa al cargar la página (páginas cortas o recarga ya con scroll)."
+    },
+    {
+      "type": "select",
+      "id": "trigger_type",
+      "label": "Disparador",
+      "default": "scroll_50",
+      "options": [
+        { "value": "scroll_50", "label": "50% de scroll en la página" },
+        { "value": "url_param", "label": "Parámetro en la URL" }
+      ],
+      "info": "Solo una vía: con scroll no se abre por URL, y con URL no se abre por scroll."
+    },
+    {
+      "type": "text",
+      "id": "url_param",
+      "label": "Nombre del parámetro en la URL",
+      "default": "kwara-collection",
+      "info": "Solo si el disparador es URL. Ej.: kwara-collection → ?kwara-collection o ?kwara-collection=1. Respeta silencio local (días abajo)."
+    },
+    {
+      "type": "select",
+      "id": "scroll_storage_mode",
+      "label": "Al usar scroll al 50%",
+      "default": "respect",
+      "options": [
+        {
+          "value": "respect",
+          "label": "Respetar silencio en el navegador"
+        },
+        {
+          "value": "everyone",
+          "label": "Todos al 50%, cada vez (sin guardar)"
+        }
+      ],
+      "info": "Solo cuenta con disparador «50% de scroll». Con «Todos…» no se lee ni escribe el silencio local: cada vez que un visitante llega al 50% puede verse el pop-up otra vez (puede repetirse mucho)."
+    },
+    {
+      "type": "header",
+      "content": "Silencio en el navegador (días)"
+    },
+    {
+      "type": "range",
+      "id": "suppress_days_after_dismiss",
+      "label": "Tras cerrar sin suscribirse",
+      "min": 0,
+      "max": 180,
+      "step": 2,
+      "default": 30,
+      "info": "Pasos de 2 días (límite del editor). X, clic fuera o Escape. Scroll «Todos al 50%» no guarda. 0 = no silenciar."
+    },
+    {
+      "type": "range",
+      "id": "suppress_days_after_subscribe",
+      "label": "Tras suscripción exitosa",
+      "min": 0,
+      "max": 400,
+      "step": 4,
+      "default": 32,
+      "info": "Pasos de 4 días (hasta ~400). 0 = no silenciar."
+    },
+    {
+      "type": "range",
+      "id": "suppress_days_after_duplicate",
+      "label": "Tras “correo ya en la lista”",
+      "min": 0,
+      "max": 400,
+      "step": 4,
+      "default": 32,
+      "info": "Mismos pasos que suscripción exitosa. 0 = no silenciar."
+    },
+    {
+      "type": "header",
+      "content": "Imagen"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_desktop",
+      "label": "Imagen de fondo"
+    },
+    {
+      "type": "text",
+      "id": "image_alt",
+      "label": "Texto alternativo de la imagen de fondo",
+      "default": "Kwara",
+      "info": "Si lo dejas vacío, se usa el título principal."
+    },
+    {
+      "type": "header",
+      "content": "Contenido"
+    },
+    {
+      "type": "text",
+      "id": "pretitle",
+      "label": "Línea superior (pretítulo)",
+      "default": "Lista de Espera Exclusiva"
+    },
+    {
+      "type": "text",
+      "id": "badge_label",
+      "label": "Texto del distintivo (badge)",
+      "default": "Próximamente"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Título principal",
+      "default": "KWARA KIDS"
+    },
+    {
+      "type": "textarea",
+      "id": "subtitle",
+      "label": "Descripción",
+      "default": "Sé el primero en descubrir nuestra nueva colección infantil. Inscríbete y accede antes que nadie."
+    },
+    {
+      "type": "text",
+      "id": "placeholder",
+      "label": "Placeholder del email",
+      "default": "Tu correo electrónico"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Texto del botón",
+      "default": "UNIRME A LA LISTA"
+    },
+    {
+      "type": "text",
+      "id": "success_message",
+      "label": "Mensaje de éxito",
+      "default": "¡Reservado! Te avisaremos antes que nadie."
+    },
+    {
+      "type": "text",
+      "id": "privacy_note",
+      "label": "Nota bajo el formulario",
+      "default": "Sin spam. Cancela cuando quieras."
+    },
+    {
+      "type": "text",
+      "id": "close_aria_label",
+      "label": "Etiqueta accesible del botón cerrar",
+      "default": "Cerrar"
+    },
+    {
+      "type": "header",
+      "content": "Mensajes del formulario"
+    },
+    {
+      "type": "text",
+      "id": "error_invalid_email",
+      "label": "Correo no válido",
+      "default": "Por favor ingresa un correo válido."
+    },
+    {
+      "type": "text",
+      "id": "error_generic",
+      "label": "Error de red o servidor",
+      "default": "Algo salió mal. Inténtalo de nuevo."
+    },
+    {
+      "type": "text",
+      "id": "message_already_on_list",
+      "label": "Correo ya en la lista",
+      "default": "¡Ya estás en la lista! Te avisaremos muy pronto."
+    },
+    {
+      "type": "header",
+      "content": "Klaviyo"
+    },
+    {
+      "type": "text",
+      "id": "klaviyo_list_id",
+      "label": "Klaviyo List ID",
+      "default": "S9xG5f",
+      "info": "ID de la lista de Klaviyo. Los suscriptores se registran directamente en Klaviyo."
+    }
+  ],
+  "enabled_on": {
+    "templates": ["index"]
+  }
+}
+{% endschema %}

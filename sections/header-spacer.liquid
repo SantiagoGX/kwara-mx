@@ -1,0 +1,54 @@
+{%- if request.page_type == 'policy' -%}
+<div class="header-spacer-block" aria-hidden="true"></div>
+
+<style>
+  .header-spacer-block {
+    display: block;
+    width: 100%;
+    /* Usa la variable calculada por el header, con un fallback configurable */
+    height: var(--custom-header-total-height, {{ section.settings.height_desktop }}px);
+    background: transparent;
+    pointer-events: none;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 768px) {
+    .header-spacer-block {
+      height: var(--custom-header-total-height, {{ section.settings.height_mobile }}px);
+    }
+  }
+</style>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Espaciador Header",
+  "settings": [
+    {
+      "type": "range",
+      "id": "height_desktop",
+      "min": 0,
+      "max": 200,
+      "step": 2,
+      "unit": "px",
+      "label": "Altura Desktop (Fallback)",
+      "default": 120
+    },
+    {
+      "type": "range",
+      "id": "height_mobile",
+      "min": 0,
+      "max": 200,
+      "step": 2,
+      "unit": "px",
+      "label": "Altura Móvil (Fallback)",
+      "default": 80
+    }
+  ],
+  "presets": [
+    {
+      "name": "Espaciador Header"
+    }
+  ]
+}
+{% endschema %}

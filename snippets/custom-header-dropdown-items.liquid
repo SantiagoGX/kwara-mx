@@ -1,0 +1,42 @@
+{%- liquid
+  assign target = target | default: 'mujer'
+  assign base_url = base_url | default: ''
+  assign filter_param = filter_param | default: ''
+  assign has_items = false
+  if blocks and blocks.size > 0
+    for block in blocks
+      if block.type == 'dropdown_link' and block.settings.dropdown_target == target
+        assign has_items = true
+        break
+      endif
+    endfor
+  endif
+-%}
+
+{%- if has_items -%}
+  <div class="custom-header--filter-group">
+    <ul class="custom-header--filter-list">
+      {%- for block in blocks -%}
+        {%- if block.type == 'dropdown_link' and block.settings.dropdown_target == target -%}
+          {%- assign item_label = block.settings.dropdown_label | strip -%}
+          {%- assign item_url = block.settings.dropdown_url | strip -%}
+          {%- assign filter_value = block.settings.dropdown_filter_value | strip -%}
+          {%- if item_url == blank and filter_param != blank and filter_value != blank and base_url != blank -%}
+            {%- assign separator = '?' -%}
+            {%- if base_url contains '?' -%}
+              {%- assign separator = '&' -%}
+            {%- endif -%}
+            {%- assign item_url = base_url | append: separator | append: filter_param | append: '=' | append: filter_value -%}
+          {%- endif -%}
+          {%- if item_label != blank and item_url != blank -%}
+            <li>
+              <a href="{{ item_url }}" class="custom-header--filter-link">
+                {{ item_label | escape }}
+              </a>
+            </li>
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+    </ul>
+  </div>
+{%- endif -%}

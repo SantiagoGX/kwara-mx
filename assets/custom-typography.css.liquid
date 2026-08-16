@@ -1,0 +1,38 @@
+/* 1. Definición de Fuentes (El "Enlace Mágico") */
+
+@font-face {
+  font-family: 'TyposLab';
+  src: url("{{ 'typoslab_irregular_demo-webfont.woff' | asset_url }}") format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'NunitoSans';
+  src: url("{{ 'nunitosans-regular-webfont.woff' | asset_url }}") format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'HelveticaNeue';
+  src: url("{{ 'helveticaneuemedium-webfont.woff' | asset_url }}") format('woff');
+  font-weight: 500; /* Es medium */
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 2. Variables CSS (Para usarlas fácil en cualquier lado) */
+:root {
+  --font-typos: 'TyposLab', serif;
+  --font-nunito: 'NunitoSans', sans-serif;
+  --font-helvetica: 'HelveticaNeue', sans-serif;
+}
+
+/* 3. Clases de Utilidad (Para ponerlas en el HTML) */
+.font-typos { font-family: var(--font-typos) !important; }
+.font-nunito { font-family: var(--font-nunito) !important; }
+.font-helvetica { font-family: var(--font-helvetica) !important; }
+

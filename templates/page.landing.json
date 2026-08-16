@@ -1,0 +1,89 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "layout": "landing",
+  "sections": {
+    "landing_capture": {
+      "type": "snc-landing-capture",
+      "settings": {
+        "background_type": "image",
+        "image_desktop": "shopify://shop_images/KWARA_KIDS-17.jpg",
+        "image_mobile": "shopify://shop_images/KWARA_KIDS-17.jpg",
+        "video_desktop": "shopify://files/videos/copy_1D90527A-868C-4F1F-ADB2-7215C55D8106.MOV",
+        "video_mobile": "shopify://files/videos/copy_1D90527A-868C-4F1F-ADB2-7215C55D8106.MOV",
+        "image_height": "fullscreen",
+        "custom_height": 800,
+        "show_logo": true,
+        "logo_color": "white",
+        "show_pretitle": true,
+        "pretitle": "pequeños pasos",
+        "show_title": true,
+        "title": "Para los chamacos",
+        "show_description": true,
+        "description": "Suscríbete y sé el primero en conocer nuestra nueva coleccion de huaraches para los mas pequeños Kwara Kids, tambien obten ofertas unicas.",
+        "show_form": true,
+        "placeholder": "Ingresa tu correo electrónico",
+        "button_text": "SUSCRIBIRME",
+        "success_message": "¡Gracias por suscribirte! Pronto recibirás nuestras novedades.",
+        "already_registered_message": "Este correo ya tiene un registro previo.",
+        "redirect_delay": 10,
+        "show_secondary_button": false,
+        "secondary_button_text": "Ver colección",
+        "secondary_button_link": "",
+        "secondary_button_outline": true,
+        "secondary_button_bg_color": "#ffffff",
+        "secondary_button_text_color": "#2a4432",
+        "secondary_button_border_color": "#ffffff",
+        "content_position": "center",
+        "content_valign": "center",
+        "content_padding_top": 0,
+        "text_color": "#ffffff",
+        "overlay_color": "#000000",
+        "overlay_opacity": 30,
+        "button_bg_color": "#ffffff",
+        "button_text_color": "#2a4432",
+        "pretitle_size": 14,
+        "title_size": 72,
+        "title_size_mobile": 36,
+        "description_size": 18,
+        "text_align": "center",
+        "form_max_width": 460,
+        "input_height": 56,
+        "button_height": 56,
+        "button_full_width": true,
+        "content_gap": 25,
+        "form_gap": 16,
+        "show_countdown": true,
+        "countdown_date": "2026-04-30 23:59",
+        "countdown_label_days": "DÍAS",
+        "countdown_label_hours": "HRS",
+        "countdown_label_minutes": "MIN",
+        "countdown_label_seconds": "SEG",
+        "countdown_bg_color": "#ffffff",
+        "countdown_text_color": "#2a4432",
+        "show_preferences": false,
+        "preferences_label": "¿Qué te interesa?",
+        "preference_option_1": "Hombre",
+        "preference_option_2": "Mujer",
+        "preference_option_3": "Ambos",
+        "show_terms": false,
+        "terms_text": "<p>Acepto recibir emails y la <a href=\"/policies/privacy-policy\">política de privacidad</a></p>",
+        "klaviyo_list_id": "S9xG5f",
+        "enable_tracking": true,
+        "facebook_pixel_id": "",
+        "google_analytics_event": "landing_page_signup",
+        "landing_page_id": "landing_001"
+      }
+    }
+  },
+  "order": [
+    "landing_capture"
+  ]
+}

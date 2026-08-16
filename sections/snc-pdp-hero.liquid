@@ -1,0 +1,3392 @@
+{%- liquid
+  comment
+    En templates de producto, el objeto 'product' está disponible automáticamente
+  endcomment
+  assign current_variant = product.selected_or_first_available_variant
+  
+  if product == blank
+    assign current_variant = blank
+  endif
+  
+  assign size_option = false
+  assign color_option = false
+  assign selected_color_name = ''
+  assign all_color_names = ''
+  assign color_idx = nil
+  
+  if product and product.options_with_values.size > 0
+    for option in product.options_with_values
+      assign option_name_lower = option.name | downcase | strip
+      if option_name_lower == 'talla' or option_name_lower == 'size' or option_name_lower == 'tamaño'
+        assign size_option = option
+      elsif option_name_lower == 'color' or option_name_lower == 'colour' or option_name_lower == 'colores'
+        assign color_option = option
+        assign color_idx = option.position | minus: 1
+        
+        assign temp_color_list = ''
+        for value in option.values
+          assign val_down = value | downcase | strip
+          assign temp_color_list = temp_color_list | append: val_down | append: '|||'
+        endfor
+        assign all_color_names = temp_color_list | split: '|||'
+      endif
+    endfor
+  endif
+  
+  if color_option and color_option.values.size > 0
+    assign selected_color_name = color_option.values.first | downcase | strip
+  elsif current_variant and color_option and color_idx != nil
+    assign selected_color_name = current_variant.options[color_idx] | downcase | strip
+  endif
+  
+  assign compare_price = false
+  assign discount_percent = 0
+  if current_variant and current_variant.compare_at_price > current_variant.price
+    assign compare_price = current_variant.compare_at_price
+    assign price_diff = current_variant.compare_at_price | minus: current_variant.price
+    assign discount_percent = price_diff | times: 100 | divided_by: current_variant.compare_at_price | round
+  endif
+  
+  assign badge_text = nil
+  assign badge_class = ''
+  assign handle_bestseller = section.settings.collection_bestseller | default: 'best-sellers'
+  assign handle_sale = section.settings.collection_sale | default: 'rebajas'
+  assign handle_new = section.settings.collection_new | default: 'new-arrivals'
+  assign tag_limited = section.settings.tag_limited | default: 'Edición Limitada'
+  assign tag_preorder = section.settings.tag_preorder | default: 'pre-order'
+  assign tag_limited_down = tag_limited | downcase
+  assign tag_preorder_down = tag_preorder | downcase
+
+  assign is_bestseller = false
+  assign is_sale = false
+  assign is_new = false
+  assign is_limited = false
+  assign is_preorder = false
+
+  for collection in product.collections
+    if collection.handle == handle_bestseller
+      assign is_bestseller = true
+    elsif collection.handle == handle_sale
+      assign is_sale = true
+    elsif collection.handle == handle_new
+      assign is_new = true
+    endif
+  endfor
+
+  if product
+    for tag in product.tags
+      assign tag_down = tag | downcase
+      if tag_down == tag_limited_down
+        assign is_limited = true
+      endif
+      if tag_down == tag_preorder_down
+        assign is_preorder = true
+      endif
+    endfor
+  endif
+
+  if is_preorder
+    assign badge_text = 'PRE-ORDER'
+    assign badge_class = 'is-preorder'
+  elsif is_sale
+    assign badge_text = 'REBAJAS'
+    assign badge_class = 'is-sale'
+  elsif is_new
+    assign badge_text = 'NUEVO'
+    assign badge_class = 'is-new'
+  elsif is_limited
+    assign badge_text = 'EDICIÓN LIMITADA'
+    assign badge_class = 'is-limited'
+  elsif is_bestseller
+    assign badge_text = 'MÁS VENDIDOS'
+    assign badge_class = 'is-bestseller'
+  endif
+  
+  assign delivery_days_min = section.settings.delivery-days-min | default: 3
+  assign delivery_days_max = section.settings.delivery-days-max | default: 6
+  assign delivery_country = section.settings.delivery-country | default: 'México'
+  assign preorder_delivery_text = product.metafields.custom.envio_pre_order.value | default: ''
+-%}
+
+<style>
+  /* CACHE BUST: v1772745755 - Sin transiciones en layout para evitar saltos */
+  
+  /* ========================================
+      PDP HERO - ESTILOS BASE (DESKTOP) - LAYOUT GYMSHARK
+     ======================================== */
+  .pdp-hero--root {
+    width: 100vw;
+    margin: 0;
+    margin-left: calc(-50vw + 50%);
+    margin-right: calc(-50vw + 50%);
+    margin-top: var(--custom-header-total-height, 102.53px);
+    padding: 0;
+    position: relative;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: 1fr 548px;
+    align-items: start;
+    min-height: calc(100vh - var(--custom-header-total-height, 102.53px));
+    background: #fff;
+    visibility: visible;
+    opacity: 1;
+    height: auto;
+    /* FIX: Sin transiciones para evitar saltos cuando cambia el header */
+    transition: none !important;
+  }
+
+  .pdp-hero--wrapper {
+    display: contents; /* Grid ahora está en root */
+  }
+
+  /* Estado minimizado - mantener mismo ancho para evitar saltos */
+  .pdp-hero--root.is-minimized {
+    grid-template-columns: 1fr 548px;
+  }
+
+  /* ========================================
+      GALERÍA DE IMÁGENES (IZQUIERDA)
+     ======================================== */
+  .pdp-hero--image-container {
+    height: auto;
+    min-height: calc(100vh - var(--custom-header-total-height, 102.53px));
+    overflow-x: hidden;
+    overflow-y: visible;
+    background: #fff;
+    position: relative;
+    z-index: 1;
+    /* FIX: Sin transiciones para evitar saltos cuando cambia el header */
+    transition: none !important;
+  }
+
+  .pdp-hero--root.is-minimized .pdp-hero--image-container {
+    min-height: auto;
+  }
+
+  .pdp-hero--image-wrapper {
+    width: 100%;
+    height: auto;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: min-content;
+    gap: 8px;
+    overflow-x: hidden;
+    overflow-y: hidden; /* Prevenir desborde que causa superposición */
+    align-content: start;
+  }
+  
+  .pdp-hero--image-wrapper::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .pdp-hero--image-item {
+    width: 100%;
+    height: auto;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .pdp-hero--main-image {
+    width: 100%;
+    height: auto;
+    object-position: center;
+    position: relative;
+    display: block;
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  
+
+  /* Navegación carrusel (inferior izquierda) - Oculto en desktop */
+  .pdp-hero--carousel-nav {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    z-index: 50;
+    display: none; /* Oculto en desktop, visible solo en móvil */
+    align-items: center;
+    gap: 10px;
+    background: transparent;
+    padding: 6px 10px;
+    border-radius: 1000px;
+  }
+
+  .pdp-hero--nav-button {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+  }
+
+  .pdp-hero--nav-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .pdp-hero--nav-button svg,
+  .pdp-hero--zoom-button svg {
+    width: 18px;
+    height: 18px;
+    stroke: #2A4432;
+    stroke-width: 1.5;
+  }
+
+  .pdp-hero--dots-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 100%;
+    justify-content: center;
+    transition: all 0.3s ease;
+  }
+
+  .pdp-hero--dot {  
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #d8d8d8;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .pdp-hero--dot.is-active {
+    background: #2A4432;
+    transform: scale(1.3);
+  }
+
+  .pdp-hero--zoom-button {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 55px;
+    height: 55px;
+    flex-shrink: 0;
+  }
+
+  /* Modal zoom */
+  .pdp-hero--zoom-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.9);
+    z-index: 10000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    box-sizing: border-box;
+  }
+
+  .pdp-hero--zoom-modal.is-open {
+    display: flex;
+  }
+
+  .pdp-hero--zoom-content {
+    position: relative;
+    max-width: 90vw;
+    max-height: 90vh;
+  }
+
+  .pdp-hero--zoom-image {
+    max-width: 100%;
+    max-height: 90vh;
+    object-fit: contain;
+  }
+
+  .pdp-hero--zoom-close {
+    position: absolute;
+    top: -40px;
+    right: 0;
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 30px;
+    cursor: pointer;
+    padding: 0;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ========================================
+      TARJETA DE INFORMACIÓN (DERECHA)
+     ======================================== */
+  .pdp-hero--info-card {
+    width: 548px;
+    min-width: 548px;
+    max-width: 548px;
+    height: auto;
+    min-height: calc(100vh - 140px);
+    background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    padding: 40px;
+    box-sizing: border-box;
+    position: sticky;
+    top: 120px; /* Valor fijo: cubre header + barra de anuncio + margen */
+    /* FIX: Sin transición de ancho para evitar saltos cuando cambia el header */
+    transition: none;
+    justify-content: flex-start;
+    z-index: 5;
+  }
+  
+  /* FIX: Asegurar que is-minimized NUNCA afecte el ancho en desktop */
+  .pdp-hero--root.is-minimized .pdp-hero--info-card {
+    width: 548px;
+    min-width: 548px;
+    max-width: 548px;
+  }
+  
+  /* FIX: En desktop (> 1024px) forzar siempre 548px sin importar qué pase */
+  @media (min-width: 1025px) {
+    .pdp-hero--root {
+      grid-template-columns: 1fr 548px !important;
+    }
+    
+    .pdp-hero--info-card {
+      width: 548px !important;
+      min-width: 548px !important;
+      max-width: 548px !important;
+    }
+  }
+
+  .pdp-hero--toggle-icon {
+    width: 13px;
+    height: 13px;
+    display: block;
+  }
+
+  /* Contenedor superior */
+  .pdp-hero--info-top {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  /* Badge Edición Limitada */
+  .pdp-hero--limited-badge {
+    display: inline-block;
+    background: #BB4700;
+    color: #FFFFFF;
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 15px;
+    padding: 5px 10px;
+    border-radius: 3px;
+    border: 1px solid #FFFFFF;
+    margin-bottom: 20px;
+    width: fit-content;
+    line-height: 1.2;
+  }
+
+  /* Título producto */
+  .pdp-hero--title-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 15px;
+    gap: 20px;
+  }
+
+  .pdp-hero--product-title {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 40px;
+    font-weight: normal;
+    color: #2A4432;
+    margin: 0;
+    line-height: 1.2;
+    flex: 1;
+    text-transform: capitalize;
+  }
+
+  .pdp-hero--rating-wrapper {
+    margin-bottom: 15px;
+    width: 100%;
+  }
+
+  /* Descripción */
+  .pdp-hero--description {
+    margin: 0 0 23px 0;
+  }
+
+  .pdp-hero--description-text {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    color: #6C6C6C;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  .pdp-hero--description-text.is-full[hidden] {
+    display: none;
+  }
+
+  .pdp-hero--description-toggle {
+    margin-top: 6px;
+    padding: 0;
+    background: none;
+    border: none;
+    color: #2A4432;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  /* Precio */
+  .pdp-hero--price-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .pdp-hero--price-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .pdp-hero--price-original {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 20px;
+    color: #2A4432;
+    opacity: 0.57;
+    text-decoration: line-through;
+  }
+
+  .pdp-hero--price-final {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 20px;
+    color: #2A4432;
+  }
+
+  .pdp-hero--discount-badge {
+    display: inline-block;
+    background: #BB4700;
+    color: #FFFFFF;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 13px;
+    padding: 5px 10px;
+    border-radius: 3px;
+    border: 1px solid #FFFFFF;
+    line-height: 1.2;
+  }
+
+  /* Fecha entrega */
+  .pdp-hero--delivery-text {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 16px;
+    color: #2A4432;
+    margin: 0 0 20px 0;
+    line-height: 1.4;
+  }
+
+  /* Stock Status */
+  .pdp-hero--stock-status {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+  }
+  .pdp-hero--stock-dot { width: 8px; height: 8px; border-radius: 50%; background-color: currentColor; }
+  .pdp-hero--stock-status.is-in-stock { color: #27AE60; }
+  .pdp-hero--stock-status.is-low-stock { color: #E67E22; }
+  .pdp-hero--stock-status.is-out-of-stock { color: #C0392B; }
+
+  /* Reseñas Carousel */
+  .pdp-hero--reviews-container {
+    position: relative;
+    margin-bottom: 20px;
+  }
+
+  .pdp-hero--reviews-wrapper {
+    display: flex;
+    overflow-x: auto;
+    gap: 15px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-bottom: 5px;
+  }
+  
+  .pdp-hero--reviews-wrapper::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pdp-hero--review-slide {
+    min-width: 70%;
+    scroll-snap-align: start;
+    background: #FAFAFA;
+    border-radius: 8px;
+    padding: 15px;
+    flex-shrink: 0;
+    border: 1px solid #f0f0f0;
+  }
+
+  .pdp-hero--reviews-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: none;
+    border: 1px solid #E5E5E5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 2;
+    transition: transform 0.2s;
+  }
+
+  .pdp-hero--reviews-arrow.prev {
+    left: -10px;
+  }
+
+  .pdp-hero--reviews-arrow.next {
+    right: -10px;
+  }
+
+  .pdp-hero--reviews-arrow:hover {
+    transform: translateY(-50%) scale(1.1);
+  }
+  
+  .pdp-hero--reviews-arrow svg {
+    width: 20px;
+    height: 20px;
+    color: #2A4432;
+  }
+
+  .pdp-hero--review-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .pdp-hero--review-image {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #E5E5E5;
+  }
+  
+  .pdp-hero--review-placeholder {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #E5E5E5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    color: #2A4432;
+    font-size: 16px;
+  }
+
+  .pdp-hero--review-info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pdp-hero--review-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pdp-hero--review-author {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    color: #2A4432;
+  }
+
+  .pdp-hero--verified-icon {
+    width: 14px;
+    height: 14px;
+    color: #27AE60;
+  }
+
+  .pdp-hero--review-stars {
+    display: flex;
+    gap: 2px;
+    color: #FFC107;
+    font-size: 12px;
+  }
+
+  .pdp-hero--review-text {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 13px;
+    color: #666;
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  /* Contenedor inferior */
+  .pdp-hero--info-bottom {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    margin-top: auto;
+  }
+
+  .pdp-hero--option-wrapper {
+    display: flex;
+    align-items: start;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  /* Añade un borde al selector de color si viene después del de talla */
+  .pdp-hero--option-wrapper + .pdp-hero--option-wrapper {
+    border-top: 1px solid #E2E2E2;
+    padding-top: 20px;
+  }
+
+  /* Selector de tallas */
+  .pdp-hero--sizes-label {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 14px;
+    color: #2A4432;
+    margin: 0;
+  }
+
+  .pdp-hero--sizes-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 0;
+  }
+
+  .pdp-hero--size-button {
+    background: transparent;
+    border: 1px solid #2A4432;
+    border-radius: 1000px;
+    padding: 7px 8px;
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 16px;
+    font-weight: 700;
+    color: #2A4432;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    line-height: 1;
+  }
+
+  @media (hover: hover) {
+    .pdp-hero--size-button:hover:not(:disabled) {
+      background: rgba(42, 68, 50, 0.1);
+    }
+  }
+
+  .pdp-hero--size-button.is-selected {
+    background: #2A4432;
+    color: #FFFFFF;
+  }
+
+  .pdp-hero--size-button.is-unavailable {
+    opacity: 0.25;
+    cursor: not-allowed;
+    text-decoration: line-through;
+  }
+
+  /* Selector de colores */
+  .pdp-hero--colors-label {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 14px;
+    color: #2A4432;
+    margin: 0;
+  }
+
+  .pdp-hero--colors-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 0;
+  }
+
+  .pdp-hero--color-button {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid #E5E5E5;
+    padding: 0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: block;
+    position: relative;
+    background-color: var(--swatch-color, #ccc);
+    background-image: var(--swatch-image);
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    touch-action: manipulation;
+  }
+
+  @media (hover: hover) {
+    .pdp-hero--color-button:hover:not(:disabled) {
+      transform: scale(1.1);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+    }
+  }
+
+  .pdp-hero--color-button.is-selected {
+    border: 2px solid #2A4432;
+    transform: scale(1.1);
+    box-shadow: 0 0 0 2px #fff inset;
+  }
+
+  .pdp-hero--color-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    position: relative;
+  }
+  
+  .pdp-hero--color-button:disabled::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: 1px;
+    background: #555;
+    transform: translate(-50%, -50%) rotate(-45deg);
+  }
+
+  .pdp-hero--color-button.is-unavailable {
+    opacity: 0.4;
+    position: relative;
+  }
+
+  .pdp-hero--color-button.is-unavailable::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: 1px;
+    background: #555;
+    transform: translate(-50%, -50%) rotate(-45deg);
+  }
+
+  /* Botones de acción */
+  .pdp-hero--buttons-container {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+  }
+
+  .pdp-hero--button {
+    flex: 1;
+    height: 58px;
+    border: none;
+    border-radius: 15px;
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 14px;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  @media (hover: hover) {
+    .pdp-hero--button:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+  }
+
+  .pdp-hero--button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .pdp-hero--button-add-cart {
+    background: #BBD4C3;
+    color: #2A4432;
+  }
+
+  .pdp-hero--button-buy-now {
+    background: #2A4432;
+    color: #FFFFFF;
+  }
+
+  /* Formulario de notificación (cuando no hay stock) */
+  .pdp-hero--notify-form {
+    width: 100%;
+    margin-bottom: 20px;
+    background: #FAFAFA;
+    border: 1px solid #E5E5E5;
+    border-radius: 15px;
+    padding: 20px;
+    box-sizing: border-box;
+  }
+
+  .pdp-hero--notify-title {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    color: #2A4432;
+    margin: 0 0 12px 0;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+  }
+
+  .pdp-hero--notify-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+    height: 48px;
+  }
+
+  .pdp-hero--notify-email {
+    flex: 1;
+    height: 100%;
+    border: 1px solid #D8D8D8;
+    border-radius: 8px;
+    padding: 0 15px;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    color: #2A4432;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 0;
+  }
+
+  .pdp-hero--notify-submit {
+    height: 100% !important;
+    width: auto !important;
+    padding: 0 25px;
+    font-size: 13px;
+    background: #2A4432;
+    color: #FFFFFF;
+    white-space: nowrap;
+    border-radius: 8px;
+    margin: 0;
+    border: none;
+    box-sizing: border-box;
+  }
+
+  .pdp-hero--notify-success {
+    color: #27AE60;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-weight: 700;
+    font-size: 14px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  /* Iconos de pago */
+  .pdp-hero--payment-icons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .pdp-hero--payment-icons .icon {
+    height: 25px;
+    width: auto;
+  }
+
+  .pdp-hero--secure-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 8px;
+    padding-left: 12px;
+    border-left: 1px solid #E5E5E5;
+    color: #2A4432;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    height: 25px;
+  }
+
+  .pdp-hero--secure-badge svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    stroke-width: 2;
+    fill: none;
+  }
+
+  /* Texto envío gratis */
+  .pdp-hero--shipping-text {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 15px;
+    color: #2A4432;
+    text-align: center;
+    margin: 0 0 20px 0;
+  }
+
+  /* Línea separadora */
+  .pdp-hero--divider {
+    width: 100%;
+    background: #D8D8D8;
+    margin: 0 0 5px 0;
+  }
+
+  /* Acordeones */
+  .pdp-hero--accordion {
+    width: 100%;
+    margin-bottom: 5px;
+  }
+
+  .pdp-hero--accordion-button {
+    width: 100%;
+    height: 51px;
+    background: #FAFAFA;
+    border: none;
+    border-radius: 5px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 16px;
+    color: #2A4432;
+    text-align: left;
+    transition: border-radius 0.3s ease, background-color 0.3s ease;
+  }
+
+  @media (hover: hover) {
+    .pdp-hero--accordion-button:hover {
+      background: #F0F0F0;
+    }
+  }
+
+  .pdp-hero--accordion.is-open .pdp-hero--accordion-button {
+    border-radius: 5px 5px 0 0;
+  }
+
+  .pdp-hero--accordion-arrow {
+    width: 10px;
+    height: 10px;
+    transition: transform 0.3s ease;
+    flex-shrink: 0;
+  }
+
+  .pdp-hero--accordion.is-open .pdp-hero--accordion-arrow {
+    transform: rotate(90deg);
+  }
+
+  .pdp-hero--accordion-content {
+    height: 0;
+    overflow: hidden;
+    transition: height 0.3s ease;
+    background: #FAFAFA;
+    border-radius: 0 0 5px 5px;
+  }
+
+  .pdp-hero--accordion-text {
+    overflow: hidden;
+    padding: 20px;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    color: #2A4432;
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  .pdp-hero--size-guide {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .pdp-hero--size-guide h4 {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0;
+    color: #2A4432;
+  }
+
+  .pdp-hero--size-guide p {
+    margin: 0;
+  }
+
+  .pdp-hero--size-guide ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+
+  .pdp-hero--size-tabs {
+    display: flex;
+    gap: 20px;
+    border-bottom: 1px solid #E5E5E5;
+  }
+
+  .pdp-hero--size-tab {
+    background: none;
+    border: none;
+    padding: 8px 2px 10px;
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 14px;
+    font-weight: 700;
+    color: #666666;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .pdp-hero--size-tab.is-active {
+    color: #BB4700;
+  }
+
+  .pdp-hero--size-tab.is-active::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 3px;
+    background: #BB4700;
+  }
+
+  .pdp-hero--size-table {
+    display: none;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .pdp-hero--size-table.is-active {
+    display: table;
+  }
+
+  .pdp-hero--size-table th,
+  .pdp-hero--size-table td {
+    border: 1px solid #E5E5E5;
+    padding: 10px 8px;
+  }
+
+  .pdp-hero--size-table th {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 12px;
+    color: #2A4432;
+    background: #FAFAFA;
+  }
+
+  /* Completa el look */
+  .pdp-hero--complementary {
+    margin-top: 20px;
+    width: 100%;
+    background: #FAFAFA;
+    padding: 20px;
+    border-radius: 8px;
+  }
+
+  .pdp-hero--complementary-title {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 16px;
+    color: #2A4432;
+    margin: 0 0 15px 0;
+    font-weight: normal;
+  }
+
+  .pdp-hero--complementary-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .pdp-hero--complementary-item {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    color: inherit;
+    width: 100%;
+    gap: 15px;
+  }
+
+  .pdp-hero--complementary-image {
+    width: 70px;
+    height: 70px;
+    flex-shrink: 0;
+    border-radius: 5px;
+    overflow: hidden;
+    background: #f5f5f5;
+    margin-bottom: 0;
+    position: relative;
+  }
+
+  .pdp-hero--complementary-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+  }
+  
+  .pdp-hero--complementary-item:hover .pdp-hero--complementary-image img {
+    transform: scale(1.05);
+  }
+
+  .pdp-hero--complementary-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .pdp-hero--complementary-name {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 12px;
+    font-weight: 700;
+    color: #2A4432;
+    margin: 0 0 2px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pdp-hero--complementary-price {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 12px;
+    margin: 0;
+    color: #666;
+  }
+
+  .pdp-hero--complementary-add {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid #E2E2E2;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: #2A4432;
+  }
+
+  @media (hover: hover) {
+    .pdp-hero--complementary-add:hover {
+      background: #2A4432;
+      color: #fff;
+      border-color: #2A4432;
+    }
+  }
+
+  /* Toast Notification */
+  .pdp-hero--toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #2A4432;
+    color: #FFFFFF;
+    padding: 12px 24px;
+    border-radius: 50px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
+  }
+
+  .pdp-hero--toast.is-visible {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .pdp-hero--toast-icon {
+    width: 18px;
+    height: 18px;
+    stroke: #FFFFFF;
+    stroke-width: 2;
+  }
+
+  .pdp-hero--toast-text {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  /* ========================================
+      RESPONSIVE (TABLET & MOBILE) - < 1024px
+      
+      NOTA: Eliminados los breakpoints de 1520px y 1200px
+      para mantener el ancho fijo de 548px en todas las
+      pantallas desktop. Esto evita saltos en Mac 13" y
+      pantallas similares (1280px-1440px).
+      ======================================== */
+  @media (max-width: 1024px) {
+    /* 1. RESET DEL CONTENEDOR RAÍZ - ELIMINAR EL 100VW */
+    .pdp-hero--root {
+      width: 100%;
+      max-width: 100vw;
+      margin-left: 0;
+      margin-right: 0;
+      min-height: auto;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    .pdp-hero--wrapper {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    /* 2. AJUSTE DE IMÁGENES: AUTO-ADAPTABLE */
+    .pdp-hero--image-container {
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      min-height: 0; /* FIX: Cancela el min-height: 100vh del desktop para que los dots no queden en espacio vacío al cargar */
+      position: relative;
+      z-index: 10; /* Dots sobre la tarjeta en la zona de solapamiento */
+    }
+
+    .pdp-hero--image-wrapper {
+      display: flex;
+      gap: 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      width: 100%;
+      /* FIX: Altura automática y aspect-ratio libre para soportar verticales */
+      height: auto;
+      aspect-ratio: auto;
+    }
+    
+    .pdp-hero--image-wrapper::-webkit-scrollbar {
+      display: none;
+    }
+    
+    .pdp-hero--image-item {
+      width: 100%;
+      flex: 0 0 100%;
+      scroll-snap-align: center;
+      display: flex; /* Asegurar layout */
+      align-items: flex-start; /* Alinear al tope */
+    }
+
+    .pdp-hero--main-image {
+      width: 100%;
+      height: auto; /* La imagen define la altura */
+      display: block;
+      object-fit: contain; /* Mostrar completa sin recorte */
+      position: relative;
+    }
+
+    /* 3. PROPORCIÓN DEL CONTENEDOR DE INFO - Anular 548px del base */
+    .pdp-hero--info-card {
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      height: auto;
+      min-height: auto;
+      margin: 0;
+      padding: 24px 20px;
+      position: relative; /* Quitar sticky en móvil */
+      top: auto;
+      border-radius: 20px 20px 0 0;
+      margin-top: -20px;
+      z-index: 2;
+      box-shadow: 0px -4px 20px rgba(0,0,0,0.05);
+      box-sizing: border-box;
+      overflow-x: hidden;
+    }
+
+    .pdp-hero--root.is-minimized .pdp-hero--wrapper {
+      grid-template-columns: 1fr;
+    }
+
+    .pdp-hero--root.is-minimized .pdp-hero--info-card {
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      height: auto;
+      margin-right: 0;
+    }
+    
+    /* Dots: exactamente sobre la imagen, fuera de la zona de solapamiento con la tarjeta */
+    .pdp-hero--carousel-nav {
+      display: flex;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 28px; /* Encima de la zona solapada (tarjeta usa margin-top: -20px) */
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(6px);
+      padding: 8px 12px;
+      border-radius: 20px;
+      z-index: 50;
+      pointer-events: auto;
+    }
+
+    .pdp-hero--nav-button,
+    .pdp-hero--zoom-button {
+      display: none;
+    }
+
+    .pdp-hero--buttons-container {
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pdp-hero--button {
+      width: 100%;
+      height: 52px;
+      flex: none;
+    }
+
+    .pdp-hero--notify-row {
+      flex-direction: column;
+      height: auto;
+      gap: 12px;
+    }
+
+    .pdp-hero--notify-submit {
+      width: 100% !important;
+      height: 52px !important;
+    }
+
+    .pdp-hero--notify-email {
+      height: 52px !important;
+      min-height: 52px;
+      line-height: 52px;
+    }
+
+    .pdp-hero--secure-badge {
+      border-left: none;
+      padding-left: 0;
+      margin-left: 0;
+      width: 100%;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    /* Contenedores internos: evitar desborde en pantallas estrechas */
+    .pdp-hero--info-top,
+    .pdp-hero--info-bottom {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .pdp-hero--option-wrapper,
+    .pdp-hero--sizes-container,
+    .pdp-hero--colors-container,
+    .pdp-hero--buttons-container,
+    .pdp-hero--actions-wrapper,
+    .pdp-hero--payment-icons,
+    .pdp-hero--notify-form {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    .pdp-hero--product-title {
+      font-size: 28px;
+    }
+
+    .pdp-hero--limited-badge {
+      margin-top: 12px;
+    }
+  }
+</style>
+
+<div class="pdp-hero--root" data-section-id="{{ section.id }}">
+  <div class="pdp-hero--wrapper">
+    
+    {%- comment -%} GALERÍA DE IMÁGENES (IZQUIERDA) {%- endcomment -%}
+    <div class="pdp-hero--image-container">
+      {%- if product and product.media.size > 0 -%}
+        {%- comment -%} Hay {{ product.media.size }} imágenes {%- endcomment -%}
+        <div class="pdp-hero--image-wrapper">
+          {%- for media in product.media -%}
+            {%- if media.media_type == 'image' -%}
+              {%- liquid
+                assign media_alt_lower = media.alt | downcase | strip
+                assign media_color = ''
+                assign is_hidden = false
+
+                # 1. Prioridad Máxima: Asociación directa por variante
+                if color_option and color_idx != nil
+                  for variant in product.variants
+                    if variant.featured_media and variant.featured_media.id == media.id
+                      assign variant_color_value = variant.options[color_idx] | downcase | strip
+                      assign media_color = variant_color_value
+                      break
+                    endif
+                  endfor
+
+                  # 2. Prioridad Secundaria: Coincidencia EXACTA o MÁS ESPECÍFICA en Texto Alt
+                  if media_color == '' and media_alt_lower != blank
+                    for color_name in all_color_names
+                      assign color_clean = color_name | strip
+                      if color_clean != blank
+                        
+                        # A. Coincidencia exacta
+                        if media_alt_lower == color_clean
+                          assign media_color = color_clean
+                          break
+                        endif
+                        
+                        # B. Coincidencia parcial estricta (buscando la más larga)
+                        # Usamos espacios para simular límites de palabra
+                        assign color_in_context = ' ' | append: color_clean | append: ' '
+                        assign alt_in_context = ' ' | append: media_alt_lower | append: ' '
+                        
+                        if alt_in_context contains color_in_context
+                           # Si encontramos una coincidencia más larga (específica), la preferimos
+                           if media_color == '' or color_clean.size > media_color.size
+                             assign media_color = color_clean
+                           endif
+                        endif
+                      endif
+                    endfor
+                  endif
+
+                  if media_color != '' and selected_color_name != ''
+                    if media_color != selected_color_name
+                      assign is_hidden = true
+                    endif
+                  endif
+                endif
+              -%}
+              <div class="pdp-hero--image-item" 
+                   data-media-id="{{ media.id }}" 
+                   data-media-alt="{{ media.alt | escape }}" 
+                   data-media-color="{{ media_color | escape }}" 
+                   {% if is_hidden %}style="display: none;"{% endif %}>
+                <img
+                  src="{{ media | image_url: width: 1928 }}"
+                  srcset="{{ media | image_url: width: 964 }} 1x, {{ media | image_url: width: 1928 }} 2x"
+                  alt="{{ media.alt | escape }}"
+                  class="pdp-hero--main-image{% if forloop.first %} is-active{% endif %}"
+                  data-media-index="{{ forloop.index0 }}"
+                  loading="{% if forloop.first %}eager{% else %}lazy{% endif %}"
+                >
+              </div>
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+
+
+        {%- comment -%} Navegación carrusel {%- endcomment -%}
+        {%- if product.media.size > 1 -%}
+          <div class="pdp-hero--carousel-nav">
+            <button
+              class="pdp-hero--nav-button"
+              type="button"
+              aria-label="Imagen anterior"
+              data-carousel-prev
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+
+            <div class="pdp-hero--dots-container">
+              {%- for media in product.media limit: 5 -%}
+                {%- if media.media_type == 'image' -%}
+                  <button
+                    class="pdp-hero--dot{% if forloop.first %} is-active{% endif %}"
+                    type="button"
+                    aria-label="Ir a imagen {{ forloop.index }}"
+                    data-dot-index="{{ forloop.index0 }}"
+                  ></button>
+                {%- endif -%}
+              {%- endfor -%}
+            </div>
+
+            <button
+              class="pdp-hero--nav-button"
+              type="button"
+              aria-label="Imagen siguiente"
+              data-carousel-next
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+
+            <button
+              class="pdp-hero--zoom-button"
+              type="button"
+              aria-label="Zoom"
+              data-zoom-toggle
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </button>
+          </div>
+        {%- endif -%}
+      {%- endif -%}
+    </div>
+
+    {%- comment -%} TARJETA DE INFORMACIÓN (DERECHA) {%- endcomment -%}
+    <div class="pdp-hero--info-card">
+      
+      
+      {%- comment -%} CONTENEDOR SUPERIOR {%- endcomment -%}
+      <div class="pdp-hero--info-top">
+        {%- if badge_text != blank -%}
+          <span class="pdp-hero--limited-badge {{ badge_class }}">{{ badge_text }}</span>
+        {%- endif -%}
+
+        <div class="pdp-hero--title-row">
+          <h1 class="pdp-hero--product-title">{% if product %}{{ product.title | capitalize }}{% else %}Producto{% endif %}</h1>
+        </div>
+
+        <div class="pdp-hero--rating-wrapper">
+          {%- for block in section.blocks -%}
+            {%- if block.type == '@app' -%}
+              {% render block %}
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+
+        <div class="pdp-hero--price-container" data-price-container>
+          {%- if product -%}
+            <div class="pdp-hero--price-row">
+              <span class="pdp-hero--price-original" data-price-original {% unless compare_price %}style="display: none;"{% endunless %}>{{ compare_price | money_without_trailing_zeros }}</span>
+              <span class="pdp-hero--price-final" data-price-final>{{ current_variant.price | money_without_trailing_zeros }}</span>
+            </div>
+            <span class="pdp-hero--discount-badge" data-discount-badge {% unless compare_price and discount_percent > 0 %}style="display: none;"{% endunless %}>
+              {%- if compare_price and discount_percent > 0 -%}
+                Ahorra {{ discount_percent }}%
+              {%- endif -%}
+            </span>
+          {%- endif -%}
+        </div>
+
+        <p
+          class="pdp-hero--delivery-text"
+          data-delivery-estimation
+          data-min-days="{{ delivery_days_min }}"
+          data-max-days="{{ delivery_days_max }}"
+          data-preorder-text="{{ preorder_delivery_text | escape }}"
+        >
+          {%- if is_preorder and preorder_delivery_text != blank -%}
+            {{ preorder_delivery_text | escape }}
+          {%- else -%}
+            Recibe pronto...
+          {%- endif -%}
+        </p>
+
+        {%- liquid
+          assign stock_status_class = 'is-in-stock'
+          assign stock_status_text = 'En stock'
+          
+          if current_variant.available == false
+            assign stock_status_class = 'is-out-of-stock'
+            assign stock_status_text = 'Agotado'
+          elsif current_variant.inventory_management == 'shopify' and current_variant.inventory_quantity > 0 and current_variant.inventory_quantity < 10
+            assign stock_status_class = 'is-low-stock'
+            assign stock_status_text = 'Quedan ' | append: current_variant.inventory_quantity | append: ' unidades'
+          endif
+        -%}
+        <div class="pdp-hero--stock-status {{ stock_status_class }}" data-stock-status>
+          <span class="pdp-hero--stock-dot"></span>
+          <span>{{ stock_status_text }}</span>
+        </div>
+
+        {%- assign reviews = section.blocks | where: 'type', 'review' -%}
+        {%- if reviews.size > 0 -%}
+          <div class="pdp-hero--reviews-container">
+            <div class="pdp-hero--reviews-wrapper" data-reviews-track>
+            {%- for block in reviews -%}
+              <div class="pdp-hero--review-slide" {{ block.shopify_attributes }}>
+                <div class="pdp-hero--review-header">
+                  {%- if block.settings.image != blank -%}
+                    <img src="{{ block.settings.image | image_url: width: 80 }}" alt="{{ block.settings.author | escape }}" class="pdp-hero--review-image" loading="lazy">
+                  {%- else -%}
+                    <div class="pdp-hero--review-placeholder">{{ block.settings.author | slice: 0 | upcase }}</div>
+                  {%- endif -%}
+                  <div class="pdp-hero--review-info">
+                    <div class="pdp-hero--review-name-row">
+                      <span class="pdp-hero--review-author">{{ block.settings.author | escape }}</span>
+                      <svg class="pdp-hero--verified-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                    </div>
+                    <div class="pdp-hero--review-stars">
+                      {%- for i in (1..block.settings.stars) -%}
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                      {%- endfor -%}
+                    </div>
+                  </div>
+                </div>
+                <p class="pdp-hero--review-text">{{ block.settings.text | escape }}</p>
+              </div>
+            {%- endfor -%}
+            </div>
+            {%- if reviews.size > 1 -%}
+              <button class="pdp-hero--reviews-arrow prev" type="button" aria-label="Reseña anterior" data-reviews-prev>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              </button>
+              <button class="pdp-hero--reviews-arrow next" type="button" aria-label="Siguiente reseña" data-reviews-next>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+
+        {%- if product and product.description != blank -%}
+          {%- assign description_plain = product.description | strip_html -%}
+          {%- assign description_text = description_plain | truncate: 150 -%}
+          <div class="pdp-hero--description" data-description>
+            <p class="pdp-hero--description-text is-short" data-description-short>{{ description_text }}</p>
+            <div class="pdp-hero--description-text is-full" data-description-full hidden>
+              {{ product.description }}
+            </div>
+            {%- if description_plain.size > 150 -%}
+              <button type="button" class="pdp-hero--description-toggle" data-description-toggle>Leer todo</button>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+      </div>
+
+      {%- comment -%} CONTENEDOR INFERIOR {%- endcomment -%}
+      <div class="pdp-hero--info-bottom">
+        
+        {%- comment -%} Selector de tallas {%- endcomment -%}
+        {%- if size_option and size_option.values.size > 0 -%}
+          <div class="pdp-hero--option-wrapper">
+            <label class="pdp-hero--sizes-label">Talla</label>
+            <div class="pdp-hero--sizes-container" data-sizes-container>
+              {%- for size_value in size_option.values -%}
+                {%- liquid
+                  assign variant_id = null
+                  assign variant_available = false
+                  for variant in product.variants
+                    assign variant_matches = false
+                    if size_option.position == 1
+                      if variant.option1 == size_value
+                        assign variant_matches = true
+                      endif
+                    elsif size_option.position == 2
+                      if variant.option2 == size_value
+                        assign variant_matches = true
+                      endif
+                    elsif size_option.position == 3
+                      if variant.option3 == size_value
+                        assign variant_matches = true
+                      endif
+                    endif
+                    
+                    if variant_matches and variant.available
+                      assign variant_id = variant.id
+                      assign variant_available = true
+                      break
+                    elsif variant_matches and variant_id == null
+                      assign variant_id = variant.id
+                    endif
+                  endfor
+                -%}
+                <button
+                  type="button"
+                  class="pdp-hero--size-button{% if forloop.first and variant_available %} is-selected{% endif %}{% unless variant_available %} is-unavailable{% endunless %}"
+                  data-size-value="{{ size_value }}"
+                  data-variant-id="{{ variant_id }}"
+                  data-option-position="{{ size_option.position }}"
+                  data-available="{{ variant_available }}"
+                  {% unless variant_available %}aria-disabled="true"{% endunless %}
+                >
+                  MX {{ size_value | replace: 'MX', '' | replace: 'mx', '' | strip }}
+                </button>
+              {%- endfor -%}
+            </div>
+          </div>
+        {%- endif -%}
+
+        {%- comment -%} Selector de colores {%- endcomment -%}
+        {%- if color_option and color_option.values.size > 0 -%}
+          <div class="pdp-hero--option-wrapper">
+            <label class="pdp-hero--colors-label">Color</label>
+            <div class="pdp-hero--colors-container" data-colors-container>
+              {%- for color_value in color_option.values -%}
+                {%- liquid
+                  assign variant_id = null
+                  assign matched_variant = null
+                  assign variant_available = false
+                  assign swatch_color = '#CCCCCC'
+                  
+                  assign color_value_lower = color_value | downcase
+                  
+                  if color_value.swatch.color
+                    assign swatch_color = 'rgb(' | append: color_value.swatch.color.rgb | append: ')'
+                  else
+                    if color_value_lower contains 'negro' or color_value_lower contains 'black'
+                      assign swatch_color = '#000000'
+                    elsif color_value_lower contains 'blanco' or color_value_lower contains 'white'
+                      assign swatch_color = '#FFFFFF'
+                    elsif color_value_lower contains 'rojo' or color_value_lower contains 'red'
+                      assign swatch_color = '#DB0A0A'
+                    elsif color_value_lower contains 'verde' or color_value_lower contains 'green'
+                      assign swatch_color = '#20451B'
+                    elsif color_value_lower contains 'azul' or color_value_lower contains 'blue'
+                      assign swatch_color = '#2DB1D9'
+                    elsif color_value_lower contains 'beige' or color_value_lower contains 'nude'
+                      assign swatch_color = '#F5F5DC'
+                    elsif color_value_lower contains 'café' or color_value_lower contains 'cafe' or color_value_lower contains 'brown' or color_value_lower contains 'marron' or color_value_lower contains 'marrón'
+                      assign swatch_color = '#8B4513'
+                    elsif color_value_lower contains 'gris' or color_value_lower contains 'gray' or color_value_lower contains 'grey'
+                      assign swatch_color = '#808080'
+                    elsif color_value_lower contains 'morado' or color_value_lower contains 'purple' or color_value_lower contains 'violet' or color_value_lower contains 'violeta'
+                      assign swatch_color = '#800080'
+                    elsif color_value_lower contains 'naranja' or color_value_lower contains 'orange'
+                      assign swatch_color = '#FF8C00'
+                    elsif color_value_lower contains 'rosa' or color_value_lower contains 'pink'
+                      assign swatch_color = '#F192F4'
+                    elsif color_value_lower contains 'amarillo' or color_value_lower contains 'yellow'
+                      assign swatch_color = '#E9E70F'
+                    elsif color_value_lower contains 'olivo'
+                      assign swatch_color = '#829F7C'
+                    elsif color_value_lower contains 'miel'
+                      assign swatch_color = '#EB7C1D'
+                    elsif color_value_lower contains 'plateado' or color_value_lower contains 'silver'
+                      assign swatch_color = '#9E9A9A'
+                    elsif color_value_lower contains 'azul marino' or color_value_lower contains 'navy'
+                      assign swatch_color = '#2F25A4'
+                    elsif color_value_lower contains 'verde militar'
+                      assign swatch_color = '#4B6518'
+                    elsif color_value_lower contains 'shedron'
+                      assign swatch_color = '#E6651D'
+                    endif
+                  endif
+                  
+                  for variant in product.variants
+                    assign variant_matches = false
+                    if color_option.position == 1
+                      if variant.option1 == color_value
+                        assign variant_matches = true
+                      endif
+                    elsif color_option.position == 2
+                      if variant.option2 == color_value
+                        assign variant_matches = true
+                      endif
+                    elsif color_option.position == 3
+                      if variant.option3 == color_value
+                        assign variant_matches = true
+                      endif
+                    endif
+                    
+                    if variant_matches and variant.available
+                      assign variant_id = variant.id
+                      assign matched_variant = variant
+                      assign variant_available = true
+                      break
+                    elsif variant_matches and variant_id == null
+                      assign variant_id = variant.id
+                      assign matched_variant = variant
+                    endif
+                  endfor
+                  
+                -%}
+                <button
+                  type="button"
+                  class="pdp-hero--color-button{% if selected_color_name != '' and color_value_lower == selected_color_name %} is-selected{% elsif selected_color_name == '' and forloop.first and variant_available %} is-selected{% endif %}{% unless variant_available %} is-unavailable{% endunless %}"
+                  data-color-value="{{ color_value }}"
+                  data-variant-id="{{ variant_id }}"
+                  data-option-position="{{ color_option.position }}"
+                  style="--swatch-color: {{ swatch_color }};"
+                  aria-label="{{ color_value }}"
+                  title="{{ color_value }}"
+                  {% unless variant_available %}aria-disabled="true"{% endunless %}
+                >
+                </button>
+              {%- endfor -%}
+            </div>
+          </div>
+        {%- endif -%}
+
+        {%- comment -%} Botones de acción / Notificación {%- endcomment -%}
+        <div class="pdp-hero--actions-wrapper">
+          <div class="pdp-hero--buttons-container" data-buttons-container {% unless current_variant.available %}style="display: none;"{% endunless %}>
+            <button
+              type="button"
+              class="pdp-hero--button pdp-hero--button-add-cart"
+              data-add-to-cart
+              {% unless current_variant.available %}disabled{% endunless %}
+            >
+              Agregar al carrito
+            </button>
+            <button
+              type="button"
+              class="pdp-hero--button pdp-hero--button-buy-now"
+              data-buy-now
+              {% unless current_variant.available %}disabled{% endunless %}
+            >
+              Comprar ahora
+            </button>
+          </div>
+
+          <div class="pdp-hero--notify-form" data-notify-form {% if current_variant.available %}style="display: none;"{% endif %}>
+            {%- comment -%}
+               USAMOS FORMULARIO 'customer' (Registro de cliente)
+               - Agrega al cliente a la base de datos.
+               - Incluye tag 'newsletter' para que Shopify lo acepte como suscripción.
+               - Incluye tag 'Interesado en Stock' para segmentación.
+               - Incluye nota con los detalles del producto para evitar spam de tags.
+            {%- endcomment -%}
+            {% form 'customer', id: 'notify-me-form' %}
+              
+              {%- if form.posted_successfully? -%}
+                <p class="pdp-hero--notify-success">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  ¡Gracias! Te avisaremos cuando esté disponible.
+                </p>
+              {%- else -%}
+                
+                <div class="pdp-hero--notify-inputs">
+                  <p class="pdp-hero--notify-title">
+                    <span class="pdp-hero--stock-dot" style="background: #C0392B; display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px;"></span>
+                    Producto agotado. Recibe una notificación cuando vuelva:
+                  </p>
+                  
+                  <input type="hidden" name="contact[tags]" value="newsletter, Interesado en Stock">
+                  
+                  {%- comment -%} Campo de nota oculta que se actualiza vía JS {%- endcomment -%}
+                  <input type="hidden" name="contact[note]" class="pdp-hero--notify-note" value="Interesado en: {{ product.title }} - Variante: {{ current_variant.title }} (ID: {{ current_variant.id }})">
+                  
+                  <div class="pdp-hero--notify-row">
+                    <input
+                      class="pdp-hero--notify-email"
+                      type="email"
+                      name="contact[email]"
+                      placeholder="Tu correo electrónico"
+                      required
+                      value="{{ customer.email }}"
+                      aria-label="Correo electrónico"
+                    >
+                    <button class="pdp-hero--button pdp-hero--notify-submit" type="submit">
+                      Avísame
+                    </button>
+                  </div>
+                </div>
+              {%- endif -%}
+            {% endform %}
+          </div>
+        </div>
+
+        {%- comment -%} Iconos de pago {%- endcomment -%}
+        <div class="pdp-hero--payment-icons">
+          {%- assign default_payment_types = 'visa,master,american_express,paypal,apple_pay,google_pay' | split: ',' -%}
+          {%- for type in default_payment_types -%}
+            {{ type | payment_type_svg_tag: class: 'icon icon--full-color' }}
+          {%- endfor -%}
+          {%- for type in shop.enabled_payment_types -%}
+            {%- unless default_payment_types contains type -%}
+              {{ type | payment_type_svg_tag: class: 'icon icon--full-color' }}
+            {%- endunless -%}
+          {%- endfor -%}
+          <div class="pdp-hero--secure-badge">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <span>Pago 100% Seguro</span>
+          </div>
+        </div>
+
+        <div class="pdp-hero--divider"></div>
+
+        {%- comment -%} Acordeones {%- endcomment -%}
+        <div class="pdp-hero--accordion" data-accordion>
+          <button
+            type="button"
+            class="pdp-hero--accordion-button"
+            data-accordion-toggle
+          >
+            <span>Envíos y devoluciones</span>
+            <img 
+              src="{{ 'Arrow-down.svg' | asset_url }}" 
+              alt=""
+              class="pdp-hero--accordion-arrow"
+              width="10"
+              height="10"
+            >
+          </button>
+          <div class="pdp-hero--accordion-content">
+            <div class="pdp-hero--accordion-text">
+              {{ section.settings.shipping-returns-content | default: '<p>Información de envíos y devoluciones.</p>' }}
+            </div>
+          </div>
+        </div>
+
+        <div class="pdp-hero--accordion" data-accordion>
+          <button
+            type="button"
+            class="pdp-hero--accordion-button"
+            data-accordion-toggle
+          >
+            <span>Como elegir la talla correcta</span>
+            <img 
+              src="{{ 'Arrow-down.svg' | asset_url }}" 
+              alt=""
+              class="pdp-hero--accordion-arrow"
+              width="10"
+              height="10"
+            >
+          </button>
+          <div class="pdp-hero--accordion-content">
+            <div class="pdp-hero--accordion-text">
+              <div class="pdp-hero--size-guide">
+                <p>En KWARA sabemos que llevar la talla correcta de calzado es muy importante.</p>
+
+                <h4>Tallas</h4>
+                <p>Contamos con tallas de numeración entera del 23 MX al 27 MX en modelos de dama.</p>
+                <p>Contamos con tallas de numeración entera del 23 MX al 30 MX para caballero.</p>
+
+                <h4>Categorías/género</h4>
+                <p>TODOS nuestros modelos son unisex e incluyentes. Sin embargo, la colección de caballero cuenta con una suela más gruesa y cortes de piel con mayor grosor. En la línea PREMIUM.</p>
+                <p>Las medidas de la siguiente tabla se miden desde el inicio hasta el término del calzado (de punta a punta exactamente).</p>
+
+                <h4>¿Cómo medir tu pie para conocer tu talla ideal en KWARA?</h4>
+                <p>Lo único que necesitas será una cinta métrica o una regla en centímetros para poder medir del talón hasta donde llega tu dedo más largo.</p>
+                <ul>
+                  <li>Toma una hoja de papel.</li>
+                  <li>Coloca la hoja en el suelo y pon tu pie sobre ella.</li>
+                  <li>Coloca una regla junto a tu pie.</li>
+                  <li>Asegúrate de que la regla vaya del cero al treinta, empezando por el talón.</li>
+                  <li>Marca en la hoja el lugar donde está tu talón y la punta de tu pie.</li>
+                  <li>En este calzado no es fundamental los medios números, si es tu caso se recomienda pedir medio número arriba si tu pie es ancho, y medio número abajo si es delgado.</li>
+                  <li>Revisa la medida que te da (en centímetros) y considera la siguiente tabla:</li>
+                </ul>
+
+                <div class="pdp-hero--size-tabs" data-size-tabs>
+                  <button type="button" class="pdp-hero--size-tab is-active" data-size-tab="mujer">MUJER</button>
+                  <button type="button" class="pdp-hero--size-tab" data-size-tab="hombre">HOMBRE</button>
+                </div>
+
+                <table class="pdp-hero--size-table is-active" data-size-panel="mujer">
+                  <thead>
+                    <tr>
+                      <th>CM</th>
+                      <th>MEX</th>
+                      <th>USA</th>
+                      <th>EUR</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>23</td><td>23</td><td>6</td><td>36</td></tr>
+                    <tr><td>23.5+</td><td>24</td><td>6.5</td><td>37</td></tr>
+                    <tr><td>24</td><td>24</td><td>7</td><td>37.5</td></tr>
+                    <tr><td>24.5+</td><td>25</td><td>7.5</td><td>38</td></tr>
+                    <tr><td>25</td><td>25</td><td>8</td><td>38.5</td></tr>
+                    <tr><td>25.5+</td><td>26</td><td>8.5</td><td>39</td></tr>
+                    <tr><td>26</td><td>26</td><td>9</td><td>40</td></tr>
+                    <tr><td>26.5+</td><td>27</td><td>9.5</td><td>40.5</td></tr>
+                    <tr><td>27</td><td>27</td><td>10</td><td>41</td></tr>
+                  </tbody>
+                </table>
+
+                <table class="pdp-hero--size-table" data-size-panel="hombre">
+                  <thead>
+                    <tr>
+                      <th>CM</th>
+                      <th>MEX</th>
+                      <th>USA</th>
+                      <th>EUR</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>25</td><td>25</td><td>7</td><td>39</td></tr>
+                    <tr><td>26</td><td>26</td><td>8</td><td>40</td></tr>
+                    <tr><td>27</td><td>27</td><td>9</td><td>41.5</td></tr>
+                    <tr><td>28</td><td>28</td><td>10</td><td>43</td></tr>
+                    <tr><td>29</td><td>29</td><td>11</td><td>44.5</td></tr>
+                    <tr><td>30</td><td>30</td><td>12</td><td>46</td></tr>
+                  </tbody>
+                </table>
+
+                <h4>Observaciones</h4>
+                <p>Como en cualquier otra empresa, nuestros modelos pueden variar en el fit del cliente. El calce de cada modelo podrá hormar de forma distinta, por lo que la elección de talla puede variar de un modelo a otro.</p>
+                <p>Si tienes dudas en elegir tu talla no dudes en contactarnos.</p>
+                <p>Nuestra guía de tallas NO es una elección 100% segura ya que las medidas y hormas de pie son diferentes en cada persona.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {%- assign complementary_fallback = section.settings.complementary_products -%}
+        {%- assign current_product_id = product.id -%}
+        {%- if product or complementary_fallback != blank -%}
+          <div
+            class="pdp-hero--complementary"
+            data-complementary
+            {% if product %}data-product-id="{{ product.id }}"{% endif %}
+            data-limit="{{ section.settings.complementary_limit | default: 4 }}"
+            data-recommendations-url="{{ routes.product_recommendations_url }}"
+          >
+            <h3 class="pdp-hero--complementary-title">{{ section.settings.complementary_title | escape }}</h3>
+            <div class="pdp-hero--complementary-grid" data-complementary-grid>
+              {%- for complementary_product in complementary_fallback -%}
+                {%- if complementary_product.id != current_product_id -%}
+                  <div class="pdp-hero--complementary-item">
+                    <a href="{{ complementary_product.url }}" class="pdp-hero--complementary-image">
+                      <img src="{{ complementary_product.featured_image | image_url: width: 140 }}" loading="lazy" alt="{{ complementary_product.title | escape }}">
+                    </a>
+                    <a href="{{ complementary_product.url }}" class="pdp-hero--complementary-info">
+                      <p class="pdp-hero--complementary-name">{{ complementary_product.title | capitalize }}</p>
+                      <p class="pdp-hero--complementary-price">{{ complementary_product.price | money_without_trailing_zeros }}</p>
+                    </a>
+                    <button class="pdp-hero--complementary-add" type="button" aria-label="Agregar {{ complementary_product.title }}" data-quick-add="{{ complementary_product.selected_or_first_available_variant.id }}">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    </button>
+                  </div>
+                {%- endif -%}
+              {%- endfor -%}
+            </div>
+          </div>
+        {%- endif -%}
+      </div>
+    </div>
+  </div>
+
+  {%- comment -%} Modal de zoom {%- endcomment -%}
+  <div class="pdp-hero--zoom-modal" data-zoom-modal>
+    <div class="pdp-hero--zoom-content">
+      <button
+        class="pdp-hero--zoom-close"
+        type="button"
+        aria-label="Cerrar zoom"
+        data-zoom-close
+      >
+        ×
+      </button>
+      <img
+        class="pdp-hero--zoom-image"
+        src=""
+        alt=""
+        data-zoom-image
+      >
+    </div>
+  </div>
+</div>
+
+{%- comment -%} Toast Notification {%- endcomment -%}
+<div class="pdp-hero--toast" id="pdp-hero-toast">
+  <svg class="pdp-hero--toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+  <span class="pdp-hero--toast-text">Agregado al carrito</span>
+</div>
+
+{%- comment -%} JSON con información de variantes para JavaScript {%- endcomment -%}
+<script type="application/json" id="product-variants-json-{{ section.id }}">
+  {
+    "variants": [
+      {%- for variant in product.variants -%}
+        {
+          "id": {{ variant.id }},
+          "available": {{ variant.available | json }},
+          "price": {{ variant.price }},
+          "compare_at_price": {{ variant.compare_at_price | default: 0 }},
+          "option1": {{ variant.option1 | json }},
+          "option2": {{ variant.option2 | json }},
+          "option3": {{ variant.option3 | json }},
+          "inventory_management": {{ variant.inventory_management | json }},
+          "inventory_quantity": {{ variant.inventory_quantity | default: 0 }},
+          "featured_media_id": {% if variant.featured_media %}{{ variant.featured_media.id }}{% else %}null{% endif %}
+        }{% unless forloop.last %},{% endunless %}
+      {%- endfor -%}
+    ],
+    "media": [
+      {%- for media in product.media -%}
+        {
+          "id": {{ media.id }},
+          "type": {{ media.media_type | json }},
+          "src": {{ media | image_url: width: 1928 | json }}
+        }{% unless forloop.last %},{% endunless %}
+      {%- endfor -%}
+    ]
+  }
+</script>
+
+<script>
+(function() {
+  const sectionId = '{{ section.id }}';
+  const section = document.querySelector(`[data-section-id="${sectionId}"]`);
+  if (!section) return;
+  
+  const moneyFormat = {{ shop.money_format | json }};
+  
+  function formatMoney(cents) {
+    let valueStr = (cents / 100).toFixed(2);
+    if (valueStr.endsWith('.00')) {
+      valueStr = valueStr.substring(0, valueStr.length - 3);
+    }
+    return moneyFormat
+      .replace(/\{\{\s*amount_no_decimals\s*\}\}/, valueStr)
+      .replace(/\{\{\s*amount\s*\}\}/, valueStr)
+      .replace(/\{\{\s*amount_with_comma_separator\s*\}\}/, valueStr)
+      .replace(/\{\{\s*amount_no_decimals_with_comma_separator\s*\}\}/, valueStr);
+  }
+
+  {%- comment -%} Obtener datos de variantes {%- endcomment -%}
+  const variantsDataEl = document.getElementById('product-variants-json-' + sectionId);
+  const variantsData = variantsDataEl ? JSON.parse(variantsDataEl.textContent) : { variants: [], media: [] };
+
+  const root = section.querySelector('.pdp-hero--root');
+  const carouselImages = section.querySelectorAll('.pdp-hero--main-image');
+  const imageWrapper = section.querySelector('.pdp-hero--image-wrapper');
+  const prevButton = section.querySelector('[data-carousel-prev]');
+  const nextButton = section.querySelector('[data-carousel-next]');
+  const dots = section.querySelectorAll('.pdp-hero--dot');
+  const zoomToggle = section.querySelector('[data-zoom-toggle]');
+  const zoomModal = section.querySelector('[data-zoom-modal]');
+  
+  // Variables para detección de orientación
+  let isMobile = window.innerWidth <= 1024;
+  
+  // Función para detectar y aplicar clases de orientación
+  function detectImageTypes() {
+    if (!imageWrapper || carouselImages.length === 0) return;
+    
+    carouselImages.forEach((img) => {
+      // Remover clases anteriores
+      img.classList.remove('is-vertical', 'is-horizontal', 'is-active');
+      
+      if (img.complete && img.naturalWidth && img.naturalHeight) {
+        const aspectRatio = img.naturalWidth / img.naturalHeight;
+        if (aspectRatio < 1) {
+          img.classList.add('is-vertical');
+        } else {
+          img.classList.add('is-horizontal');
+        }
+      } else {
+        // Si la imagen no está cargada, detectar cuando se cargue
+        img.addEventListener('load', function() {
+          const aspectRatio = img.naturalWidth / img.naturalHeight;
+          if (aspectRatio < 1) {
+            img.classList.add('is-vertical');
+            img.classList.remove('is-horizontal');
+          } else {
+            img.classList.add('is-horizontal');
+            img.classList.remove('is-vertical');
+          }
+        }, { once: true });
+        // Valor temporal: asumir horizontal hasta que se cargue
+        img.classList.add('is-horizontal');
+      }
+    });
+  }
+  
+  // Detectar tipos de imágenes al cargar (solo en desktop)
+  if (!isMobile) {
+    detectImageTypes();
+    
+    // Re-detectar cuando las imágenes se carguen
+    carouselImages.forEach((img) => {
+      if (img.complete) {
+        detectImageTypes();
+      } else {
+        img.addEventListener('load', detectImageTypes, { once: true });
+      }
+    });
+    
+    // Scroll hijacking logic has been moved to pdp-sticky-scroll.js
+  }
+  
+  // Manejar cambios de tamaño de ventana
+  let resizeTimeout;
+  window.addEventListener('resize', function() {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(function() {
+      const newIsMobile = window.innerWidth <= 1024;
+      if (newIsMobile !== isMobile) {
+        isMobile = newIsMobile;
+        // Re-inicializar según el nuevo tamaño
+        if (!isMobile) {
+          // Cambió a desktop: aplicar grid
+          detectImageTypes();
+          carouselImages.forEach((img) => {
+            img.style.transform = 'none';
+            img.style.opacity = '1';
+            img.style.position = '';
+            img.style.top = '';
+            img.style.left = '';
+          });
+        } else {
+          // Cambió a móvil: restaurar carrusel
+          if (imageWrapper) imageWrapper.scrollTo({ left: 0 });
+        }
+      }
+    }, 100);
+  });
+  const zoomClose = section.querySelector('[data-zoom-close]');
+  const zoomImage = section.querySelector('[data-zoom-image]');
+  const sizeButtons = section.querySelectorAll('.pdp-hero--size-button');
+  const colorButtons = section.querySelectorAll('.pdp-hero--color-button');
+  const addToCartButton = section.querySelector('[data-add-to-cart]');
+  const buyNowButton = section.querySelector('[data-buy-now]');
+  const accordions = section.querySelectorAll('[data-accordion]');
+  const heroButtonsContainer = section.querySelector('.pdp-hero--buttons-container');
+  const buttonsContainer = section.querySelector('[data-buttons-container]');
+  const notifyForm = section.querySelector('[data-notify-form]');
+  const notifyNoteInput = section.querySelector('.pdp-hero--notify-note');
+
+  let currentImageIndex = 0;
+  let selectedVariantId = {{ current_variant.id | json }};
+  let selectedSize = null;
+  let selectedColor = null;
+  const sizeOptionIndex = sizeButtons.length > 0 ? parseInt(sizeButtons[0].dataset.optionPosition, 10) - 1 : -1;
+  const colorOptionIndex = colorButtons.length > 0 ? parseInt(colorButtons[0].dataset.optionPosition, 10) - 1 : -1;
+
+  function normalizeColorName(value) {
+    if (!value) return '';
+    return value
+      .toString()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]/g, '');
+  }
+
+  function getColorHex(name) {
+    if (!name) return null;
+    const value = name.toLowerCase();
+    if (value.includes('negro') || value.includes('black')) return '#000000';
+    if (value.includes('blanco') || value.includes('white')) return '#FFFFFF';
+    if (value.includes('rojo') || value.includes('red')) return '#DB0A0A';
+    if (value.includes('verde') || value.includes('green')) return '#20451B';
+    if (value.includes('azul marino') || value.includes('navy')) return '#2F25A4';
+    if (value.includes('azul') || value.includes('blue')) return '#2DB1D9';
+    if (value.includes('beige') || value.includes('nude')) return '#F5F5DC';
+    if (value.includes('cafe') || value.includes('café') || value.includes('brown') || value.includes('marron') || value.includes('marrón')) return '#8B4513';
+    if (value.includes('gris') || value.includes('gray') || value.includes('grey')) return '#808080';
+    if (value.includes('morado') || value.includes('purple') || value.includes('violet') || value.includes('violeta')) return '#800080';
+    if (value.includes('naranja') || value.includes('orange')) return '#FF8C00';
+    if (value.includes('rosa') || value.includes('pink')) return '#F192F4';
+    if (value.includes('amarillo') || value.includes('yellow')) return '#E9E70F';
+    if (value.includes('olivo')) return '#829F7C';
+    if (value.includes('miel')) return '#EB7C1D';
+    if (value.includes('plateado') || value.includes('silver')) return '#9E9A9A';
+    if (value.includes('verde militar')) return '#4B6518';
+    if (value.includes('shedron')) return '#E6651D';
+    return null;
+  }
+
+  function applyMultiColorSwatches() {
+    colorButtons.forEach((button) => {
+      button.style.setProperty('--swatch-image', 'none');
+      const rawValue = button.dataset.colorValue || '';
+      const value = rawValue.toLowerCase();
+      const parts = value.split(/\s*(?:-|\/| y )\s*/i).filter(Boolean);
+      if (parts.length < 2) return;
+
+      const first = getColorHex(parts[0]);
+      const second = getColorHex(parts[1]);
+      if (!first || !second) return;
+
+      button.style.setProperty('--swatch-color', 'transparent');
+      button.style.setProperty('--swatch-image', `linear-gradient(90deg, ${first} 0 50%, ${second} 50% 100%)`);
+    });
+  }
+
+  function scrollToSectionTop() {
+    const sectionEl = section;
+    if (!sectionEl) return;
+    
+    // Usamos un timeout para permitir que el layout se ajuste antes de scrollear
+    setTimeout(() => {
+      const headerOffset = parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue('--custom-header-total-height')
+      ) || 102.53;
+      
+      const rect = sectionEl.getBoundingClientRect();
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const elementPosition = rect.top + scrollTop;
+      const offsetPosition = elementPosition - headerOffset;
+
+      window.scrollTo({
+        top: offsetPosition,
+        behavior: "smooth"
+      });
+    }, 50);
+  }
+
+  function setActiveImage(visibleItems) {
+    if (!visibleItems || visibleItems.length === 0) return;
+    carouselImages.forEach(img => img.classList.remove('is-active'));
+    const firstImg = visibleItems[0].querySelector('img');
+    if (firstImg) firstImg.classList.add('is-active');
+  }
+
+  function getVisibleImageItems() {
+    if (!imageWrapper) return [];
+    return Array.from(imageWrapper.querySelectorAll('.pdp-hero--image-item'))
+      .filter(item => item.style.display !== 'none');
+  }
+
+  function resetGalleryPosition() {
+    if (!imageWrapper) return;
+    if (typeof imageWrapper.scrollTo === 'function') {
+      imageWrapper.scrollTo({ left: 0 });
+    } else {
+      imageWrapper.scrollLeft = 0;
+    }
+    setActiveImage(getVisibleImageItems());
+  }
+
+  // Función para filtrar la galería por color
+  function filterGallery(color) {
+    if (!imageWrapper) return;
+
+    const items = Array.from(imageWrapper.querySelectorAll('.pdp-hero--image-item'));
+    if (items.length === 0) return;
+
+    const allColors = Array.from(colorButtons)
+      .map(btn => normalizeColorName(btn.dataset.colorValue))
+      .filter(Boolean);
+    const singleColor = allColors.length === 1 ? allColors[0] : '';
+    if (allColors.length === 0) {
+      items.forEach(item => {
+        item.style.display = '';
+      });
+      setActiveImage(items);
+      return;
+    }
+
+    const normalizedColor = normalizeColorName(color);
+    const itemInfo = items.map((item, index) => {
+      const dataColor = normalizeColorName(item.dataset.mediaColor || '');
+      let derivedColor = dataColor;
+
+      if (!derivedColor) {
+        const altNormalized = normalizeColorName(item.dataset.mediaAlt || '');
+        // Sort colors by length descending so "Negro y Blanco" is checked before "Negro"
+        const sortedColors = [...allColors].sort((a, b) => b.length - a.length);
+        const match = sortedColors.find(colorName => altNormalized.includes(colorName)) || '';
+        derivedColor = match;
+      }
+
+      if (!derivedColor && singleColor) {
+        derivedColor = singleColor;
+      }
+
+      return { item, derivedColor, index, groupColor: '' };
+    });
+
+    let currentGroup = '';
+    itemInfo.forEach(info => {
+      if (info.derivedColor) {
+        currentGroup = info.derivedColor;
+      }
+      info.groupColor = currentGroup;
+    });
+    const firstGroupInfo = itemInfo.find(info => info.groupColor);
+    if (firstGroupInfo) {
+      itemInfo.forEach(info => {
+        if (!info.groupColor && info.index < firstGroupInfo.index) {
+          info.groupColor = firstGroupInfo.groupColor;
+        }
+      });
+    }
+
+    let activeColor = normalizedColor;
+    const hasSelected = activeColor && itemInfo.some(info => info.groupColor === activeColor);
+    if (!hasSelected) {
+      const firstColor = itemInfo.find(info => info.groupColor)?.groupColor || '';
+      activeColor = firstColor;
+    }
+    if (!activeColor && singleColor) {
+      activeColor = singleColor;
+    }
+
+    if (!activeColor) {
+      itemInfo.forEach((info, idx) => {
+        info.item.style.display = idx === 0 ? '' : 'none';
+      });
+      setActiveImage([itemInfo[0].item].filter(Boolean));
+      return;
+    }
+
+    itemInfo.forEach(info => {
+      info.item.style.display = info.groupColor === activeColor ? '' : 'none';
+    });
+
+    const visibleItems = itemInfo
+      .filter(info => info.item.style.display !== 'none')
+      .map(info => info.item);
+
+    if (visibleItems.length === 0) {
+      itemInfo.forEach((info, idx) => {
+        info.item.style.display = idx === 0 ? '' : 'none';
+      });
+      setActiveImage([itemInfo[0].item].filter(Boolean));
+      return;
+    }
+
+    if (activeColor && activeColor !== normalizeColorName(selectedColor)) {
+      const matchButton = Array.from(colorButtons).find(
+        btn => normalizeColorName(btn.dataset.colorValue) === activeColor
+      );
+      if (matchButton) {
+        colorButtons.forEach(btn => btn.classList.remove('is-selected'));
+        matchButton.classList.add('is-selected');
+        selectedColor = matchButton.dataset.colorValue;
+      }
+    }
+
+    setActiveImage(visibleItems);
+
+    // Re-detectar orientaciones si estamos en desktop, ya que el layout cambió
+    if (!isMobile && typeof detectImageTypes === 'function') {
+      setTimeout(detectImageTypes, 50);
+    }
+  }
+
+  // En desktop: todas las imágenes son visibles en el grid
+  // En móvil: mantener lógica de carrusel
+  if (!isMobile) {
+    carouselImages.forEach((img) => {
+      img.style.transform = 'none';
+      img.style.opacity = '1';
+      img.style.position = '';
+      img.style.top = '';
+      img.style.left = '';
+    });
+  } else {
+    // En móvil, mantener lógica de carrusel
+    // No se requiere JS para layout inicial, CSS maneja el scroll snap
+  }
+
+  // Dispatch initial variant for other sections to sync
+  const initialVariant = variantsData.variants.find(v => v.id === selectedVariantId);
+  if (initialVariant) {
+      document.dispatchEvent(new CustomEvent('snc:variant:change', { 
+        detail: { variant: initialVariant, productImage: {{ product.featured_image | image_url: width: 100 | json }} } 
+      }));
+  }
+
+
+  {%- comment -%} Inicializar selecciones por defecto {%- endcomment -%}
+  const defaultSizeButton = section.querySelector('.pdp-hero--size-button.is-selected');
+  if (defaultSizeButton) {
+    selectedSize = defaultSizeButton.dataset.sizeValue;
+  }
+  const defaultColorButton = section.querySelector('.pdp-hero--color-button.is-selected');
+  if (defaultColorButton) {
+    selectedColor = defaultColorButton.dataset.colorValue;
+    // Filtrar galería inicialmente
+    if (selectedColor) {
+      filterGallery(selectedColor);
+    }
+    updateSizeAvailability(selectedColor);
+    let matchedVariant = findVariantByOptions(selectedSize, selectedColor);
+    if (!matchedVariant) {
+      matchedVariant = findVariantByOptions(null, selectedColor);
+    }
+    if (!matchedVariant && defaultColorButton.dataset.variantId) {
+      matchedVariant = variantsData.variants.find(
+        variant => String(variant.id) === String(defaultColorButton.dataset.variantId)
+      );
+    }
+    if (matchedVariant) {
+      selectedVariantId = matchedVariant.id;
+      if (sizeOptionIndex >= 0) {
+        const options = [matchedVariant.option1, matchedVariant.option2, matchedVariant.option3];
+        const sizeValue = options[sizeOptionIndex];
+        if (sizeValue) {
+          sizeButtons.forEach(btn => btn.classList.toggle('is-selected', btn.dataset.sizeValue === sizeValue));
+          selectedSize = sizeValue;
+        }
+      }
+      updateVariantSelection(matchedVariant);
+    }
+  }
+  if (!selectedColor && colorButtons.length > 0) {
+    const firstButton = colorButtons[0];
+    const firstColor = firstButton.dataset.colorValue;
+    if (firstColor) {
+      selectedColor = firstColor;
+      colorButtons.forEach(btn => btn.classList.remove('is-selected'));
+      firstButton.classList.add('is-selected');
+      filterGallery(selectedColor);
+      updateSizeAvailability(selectedColor);
+
+      let matchedVariant = findVariantByOptions(selectedSize, selectedColor);
+      if (!matchedVariant || !matchedVariant.available) {
+        matchedVariant = findVariantByOptions(null, selectedColor);
+      }
+      if (!matchedVariant && firstButton.dataset.variantId) {
+        matchedVariant = variantsData.variants.find(
+          variant => String(variant.id) === String(firstButton.dataset.variantId)
+        );
+      }
+      if (matchedVariant) {
+        selectedVariantId = matchedVariant.id;
+        if (sizeOptionIndex >= 0) {
+          const options = [matchedVariant.option1, matchedVariant.option2, matchedVariant.option3];
+          const sizeValue = options[sizeOptionIndex];
+          if (sizeValue) {
+            sizeButtons.forEach(btn => btn.classList.toggle('is-selected', btn.dataset.sizeValue === sizeValue));
+            selectedSize = sizeValue;
+          }
+        }
+        updateVariantSelection(matchedVariant);
+      }
+    }
+  }
+  applyMultiColorSwatches();
+
+  // Al cargar o al cambiar de producto, usar la primera imagen visible
+  setTimeout(() => {
+    resetGalleryPosition();
+    scrollToSectionTop();
+  }, 0);
+
+
+  {%- comment -%} Restaurar estado minimizado desde localStorage {%- endcomment -%}
+  try {
+    const savedState = localStorage.getItem('pdp-hero-minimized');
+    if (savedState === 'true') {
+      root.classList.add('is-minimized');
+    }
+  } catch(e) {}
+
+  {%- comment -%} Navegación de imágenes {%- endcomment -%}
+  // En desktop: scroll automático, no se necesita navegación
+  // En móvil: mantener carrusel con navegación
+  if (isMobile) {
+    // Actualizar dots al hacer scroll
+    if (imageWrapper) {
+      imageWrapper.addEventListener('scroll', () => {
+        const width = imageWrapper.offsetWidth;
+        const index = Math.round(imageWrapper.scrollLeft / width);
+        updateDots(index);
+      }, { passive: true });
+    }
+
+    function showImage(index) {
+      if (imageWrapper) {
+        const width = imageWrapper.offsetWidth;
+        imageWrapper.scrollTo({
+          left: width * index,
+          behavior: 'smooth'
+        });
+      }
+    }
+
+    function updateDots(index) {
+      // Limitar el índice activo al número de puntos disponibles (máximo 5)
+      const maxDotIndex = dots.length - 1;
+      const activeIndex = index > maxDotIndex ? maxDotIndex : index;
+
+      dots.forEach((dot, i) => {
+        dot.classList.toggle('is-active', i === activeIndex);
+      });
+      currentImageIndex = index;
+    }
+
+    dots.forEach((dot, index) => {
+      dot.addEventListener('click', function() {
+        showImage(index);
+      });
+    });
+  }
+
+  {%- comment -%} Zoom/modal {%- endcomment -%}
+  if (zoomToggle && zoomModal && zoomImage) {
+    zoomToggle.addEventListener('click', function() {
+      // En desktop: usar la primera imagen o la que esté en viewport
+      // En móvil: usar la imagen activa del carrusel
+      let targetImage = null;
+      if (isMobile) {
+        targetImage = section.querySelector('.pdp-hero--main-image.is-active');
+      } else {
+        // En desktop, usar la primera imagen o encontrar la que esté más visible
+        if (carouselImages.length > 0) {
+          targetImage = carouselImages[0];
+          // Intentar encontrar la imagen más visible en el viewport
+          carouselImages.forEach((img) => {
+            const rect = img.getBoundingClientRect();
+            const imageWrapperRect = imageWrapper ? imageWrapper.getBoundingClientRect() : null;
+            if (imageWrapperRect && rect.top >= imageWrapperRect.top && rect.top <= imageWrapperRect.bottom) {
+              targetImage = img;
+            }
+          });
+        }
+      }
+      if (targetImage) {
+        zoomImage.src = targetImage.src.replace(/width=\d+/, 'width=2000');
+        zoomModal.classList.add('is-open');
+        document.body.style.overflow = 'hidden';
+      }
+    });
+    
+    // También permitir click directo en las imágenes para zoom
+    carouselImages.forEach((img) => {
+      img.addEventListener('click', function() {
+        if (!isMobile) {
+          zoomImage.src = this.src.replace(/width=\d+/, 'width=2000');
+          zoomModal.classList.add('is-open');
+          document.body.style.overflow = 'hidden';
+        }
+      });
+    });
+  }
+
+  if (zoomClose) {
+    zoomClose.addEventListener('click', function() {
+      zoomModal.classList.remove('is-open');
+      document.body.style.overflow = '';
+    });
+  }
+
+  if (zoomModal) {
+    zoomModal.addEventListener('click', function(e) {
+      if (e.target === zoomModal) {
+        zoomModal.classList.remove('is-open');
+        document.body.style.overflow = '';
+      }
+    });
+  }
+
+  {%- comment -%} Función para encontrar variant según opciones seleccionadas {%- endcomment -%}
+  function findVariantByOptions(sizeValue, colorValue) {
+    const matches = [];
+    {%- comment -%} Si hay talla y color, buscar variant que tenga ambos {%- endcomment -%}
+    if (sizeValue && colorValue) {
+      variantsData.variants.forEach(variant => {
+        const hasSize = String(variant.option1) === String(sizeValue) || String(variant.option2) === String(sizeValue) || String(variant.option3) === String(sizeValue);
+        const hasColor = String(variant.option1) === String(colorValue) || String(variant.option2) === String(colorValue) || String(variant.option3) === String(colorValue);
+        if (hasSize && hasColor) matches.push(variant);
+      });
+      return matches.find(variant => variant.available) || matches[0];
+    }
+    {%- comment -%} Si solo hay talla, buscar variant con esa talla {%- endcomment -%}
+    if (sizeValue) {
+      variantsData.variants.forEach(variant => {
+        if (String(variant.option1) === String(sizeValue) || String(variant.option2) === String(sizeValue) || String(variant.option3) === String(sizeValue)) {
+          matches.push(variant);
+        }
+      });
+      return matches.find(variant => variant.available) || matches[0];
+    }
+    {%- comment -%} Si solo hay color, buscar variant con ese color {%- endcomment -%}
+    if (colorValue) {
+      variantsData.variants.forEach(variant => {
+        if (String(variant.option1) === String(colorValue) || String(variant.option2) === String(colorValue) || String(variant.option3) === String(colorValue)) {
+          matches.push(variant);
+        }
+      });
+      return matches.find(variant => variant.available) || matches[0];
+    }
+    {%- comment -%} Si no hay selecciones, devolver el variant actual {%- endcomment -%}
+    return variantsData.variants.find(v => v.id === selectedVariantId);
+  }
+
+  // Función para actualizar disponibilidad de tallas según el color seleccionado
+  function updateSizeAvailability(color) {
+    if (!color || sizeButtons.length === 0) return;
+    
+    const normalizedSelectedColor = normalizeColorName(color);
+    
+    sizeButtons.forEach(btn => {
+      const sizeVal = btn.dataset.sizeValue;
+      
+      // Buscar si existe una variante con este color y esta talla que esté disponible
+      const variant = variantsData.variants.find(v => {
+        // Verificar color
+        let matchColor = false;
+        if (colorOptionIndex >= 0) {
+          const vColor = v[`option${colorOptionIndex + 1}`];
+          if (normalizeColorName(vColor) === normalizedSelectedColor) {
+            matchColor = true;
+          }
+        } else {
+          matchColor = true; 
+        }
+        
+        // Verificar talla
+        let matchSize = false;
+        if (sizeOptionIndex >= 0) {
+          const vSize = v[`option${sizeOptionIndex + 1}`];
+          if (String(vSize) === String(sizeVal)) matchSize = true;
+        } else {
+          matchSize = true;
+        }
+        
+        return matchColor && matchSize;
+      });
+      
+      if (variant && variant.available) {
+        btn.classList.remove('is-unavailable');
+        btn.removeAttribute('aria-disabled');
+        btn.dataset.available = 'true';
+      } else {
+        btn.classList.add('is-unavailable');
+        btn.setAttribute('aria-disabled', 'true');
+        btn.dataset.available = 'false';
+      }
+    });
+  }
+
+  {%- comment -%} Selección de tallas {%- endcomment -%}
+  sizeButtons.forEach(button => {
+    button.addEventListener('click', function() {
+      sizeButtons.forEach(btn => btn.classList.remove('is-selected'));
+      this.classList.add('is-selected');
+      selectedSize = this.dataset.sizeValue;
+      
+      {%- comment -%} Buscar variant que coincida con talla y color seleccionados {%- endcomment -%}
+      const matchedVariant = findVariantByOptions(selectedSize, selectedColor);
+      if (matchedVariant) {
+        selectedVariantId = matchedVariant.id;
+        updateVariantSelection(matchedVariant);
+      }
+    });
+  });
+
+  {%- comment -%} Selección de colores {%- endcomment -%}
+  colorButtons.forEach(button => {
+    button.addEventListener('click', function(e) {
+      e.preventDefault();
+      colorButtons.forEach(btn => btn.classList.remove('is-selected'));
+      this.classList.add('is-selected');
+      selectedColor = this.dataset.colorValue;
+
+      // Filtrar imágenes al cambiar color
+      filterGallery(selectedColor);
+      updateSizeAvailability(selectedColor);
+      
+      // Ejecutar scroll al tope de la sección
+      scrollToSectionTop();
+      
+      {%- comment -%} Buscar variant que coincida con talla y color seleccionados {%- endcomment -%}
+      let matchedVariant = findVariantByOptions(selectedSize, selectedColor);
+      if (!matchedVariant || !matchedVariant.available) {
+        matchedVariant = findVariantByOptions(null, selectedColor);
+      }
+      if (!matchedVariant && this.dataset.variantId) {
+        matchedVariant = variantsData.variants.find(
+          variant => String(variant.id) === String(this.dataset.variantId)
+        );
+      }
+      if (matchedVariant) {
+        selectedVariantId = matchedVariant.id;
+        if (sizeOptionIndex >= 0) {
+          const options = [matchedVariant.option1, matchedVariant.option2, matchedVariant.option3];
+          const sizeValue = options[sizeOptionIndex];
+          if (sizeValue) {
+            sizeButtons.forEach(btn => btn.classList.toggle('is-selected', btn.dataset.sizeValue === sizeValue));
+            selectedSize = sizeValue;
+          }
+        }
+        updateVariantSelection(matchedVariant);
+      }
+    });
+  });
+
+  {%- comment -%} Actualizar variant seleccionado {%- endcomment -%}
+  function updateVariantSelection(variant) {
+    if (!variant) {
+      variant = variantsData.variants.find(v => v.id === selectedVariantId);
+    }
+    
+    if (!variant) return;
+
+    // Actualizar visibilidad de form/botones según stock
+    if (variant.available) {
+      if (buttonsContainer) buttonsContainer.style.display = 'flex';
+      if (notifyForm) {
+        // Ocultar formulario de notificación
+        // El notifyForm es el <form> en sí, necesitamos ocultar su contenedor padre también si es necesario
+        // Pero en tu CSS original, usas el atributo data-notify-form en el contenedor.
+        // Vamos a usar ese contenedor:
+        const notifyContainer = document.querySelector('[data-notify-form]');
+        if (notifyContainer) notifyContainer.style.display = 'none';
+      }
+    } else {
+      if (buttonsContainer) buttonsContainer.style.display = 'none';
+      if (notifyForm) {
+        const notifyContainer = document.querySelector('[data-notify-form]');
+        if (notifyContainer) notifyContainer.style.display = 'block';
+      }
+      
+      // Actualizar la nota oculta con el producto seleccionado
+      if (notifyNoteInput) {
+        const variantName = [variant.option1, variant.option2, variant.option3].filter(Boolean).join(' / ');
+        notifyNoteInput.value = `Interesado en: {{ product.title }} - Variante: ${variantName} (ID: ${variant.id})`;
+      }
+    }
+    
+    {%- comment -%} Habilitar/deshabilitar botones según disponibilidad {%- endcomment -%}
+    if (addToCartButton) {
+      addToCartButton.disabled = !variant.available;
+      addToCartButton.textContent = variant.available ? 'Agregar al carrito' : 'Agotado';
+    }
+    if (buyNowButton) {
+      buyNowButton.disabled = !variant.available;
+      buyNowButton.textContent = variant.available ? 'Comprar ahora' : 'Agotado';
+    }
+    
+    // Update stock status
+    const stockStatusEl = section.querySelector('[data-stock-status]');
+    if (stockStatusEl) {
+      stockStatusEl.className = 'pdp-hero--stock-status';
+      let statusHtml = '';
+      
+      if (!variant.available) {
+        stockStatusEl.classList.add('is-out-of-stock');
+        statusHtml = '<span class="pdp-hero--stock-dot"></span><span>Agotado</span>';
+      } else if (variant.inventory_management === 'shopify' && variant.inventory_quantity > 0 && variant.inventory_quantity < 10) {
+        stockStatusEl.classList.add('is-low-stock');
+        statusHtml = `<span class="pdp-hero--stock-dot"></span><span>Quedan ${variant.inventory_quantity} unidades</span>`;
+      } else {
+        stockStatusEl.classList.add('is-in-stock');
+        statusHtml = '<span class="pdp-hero--stock-dot"></span><span>En stock</span>';
+      }
+      stockStatusEl.innerHTML = statusHtml;
+    }
+    
+    // Update Price and Badge
+    const originalPriceEl = section.querySelector('[data-price-original]');
+    const finalPriceEl = section.querySelector('[data-price-final]');
+    const discountBadgeEl = section.querySelector('[data-discount-badge]');
+
+    if (originalPriceEl && finalPriceEl) {
+      const price = variant.price;
+      const compareAt = variant.compare_at_price;
+      
+      finalPriceEl.innerHTML = formatMoney(price);
+      
+      if (compareAt && compareAt > price) {
+        originalPriceEl.innerHTML = formatMoney(compareAt);
+        originalPriceEl.style.display = '';
+        
+        const diff = compareAt - price;
+        const percent = Math.round((diff * 100) / compareAt);
+        
+        if (discountBadgeEl) {
+          discountBadgeEl.textContent = `Ahorra ${percent}%`;
+          discountBadgeEl.style.display = '';
+        }
+      } else {
+        originalPriceEl.style.display = 'none';
+        if (discountBadgeEl) discountBadgeEl.style.display = 'none';
+      }
+    }
+
+    // Dispatch event for other sections (like sticky bar) to listen to
+    document.dispatchEvent(new CustomEvent('snc:variant:change', { 
+      detail: { variant: variant, productImage: {{ product.featured_image | image_url: width: 100 | json }} } 
+    }));
+
+    {%- comment -%} Si el variant tiene una imagen asociada, hacer scroll a esa imagen {%- endcomment -%}
+    // No hacer scroll automatico a imagenes; el filtro maneja el set por color.
+  }
+
+  {%- comment -%} Agregar al carrito {%- endcomment -%}
+  if (addToCartButton) {
+    addToCartButton.addEventListener('click', function() {
+      if (!selectedVariantId || this.disabled) return;
+      
+      this.disabled = true;
+      this.style.opacity = '0.5';
+      
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/cart/add.js', true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.setRequestHeader('Accept', 'application/json');
+      
+      xhr.onload = function() {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          {%- comment -%} Actualizar contador del carrito {%- endcomment -%}
+          if (typeof window.updateSideCart === 'function') {
+            window.updateSideCart();
+          }
+          {%- comment -%} Actualizar contador en header {%- endcomment -%}
+          if (typeof updateCartCount === 'function') {
+            updateCartCount();
+          }
+          if (typeof window.openCartDrawer === 'function') {
+            window.openCartDrawer();
+          }
+        }
+        addToCartButton.disabled = false;
+        addToCartButton.style.opacity = '';
+      };
+      
+      xhr.onerror = function() {
+        addToCartButton.disabled = false;
+        addToCartButton.style.opacity = '';
+      };
+      
+      xhr.send(JSON.stringify({ items: [{ id: selectedVariantId, quantity: 1 }] }));
+    });
+  }
+
+  {%- comment -%} Comprar ahora {%- endcomment -%}
+  if (buyNowButton) {
+    buyNowButton.addEventListener('click', function() {
+      if (!selectedVariantId || this.disabled) return;
+      
+      {%- comment -%} Agregar al carrito y redirigir a checkout {%- endcomment -%}
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/cart/add.js', true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      
+      xhr.onload = function() {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          window.location.href = '/checkout';
+        }
+      };
+      
+      xhr.send(JSON.stringify({ items: [{ id: selectedVariantId, quantity: 1 }] }));
+    });
+  }
+
+  {%- comment -%} Acordeones {%- endcomment -%}
+  accordions.forEach(accordion => {
+    const button = accordion.querySelector('[data-accordion-toggle]');
+    const content = accordion.querySelector('.pdp-hero--accordion-content');
+    
+    if (button && content) {
+      button.addEventListener('click', function() {
+        if (accordion.classList.contains('is-open')) {
+          accordion.classList.remove('is-open');
+          content.style.height = '0';
+        } else {
+          accordion.classList.add('is-open');
+          content.style.height = content.scrollHeight + 'px';
+        }
+      });
+    }
+  });
+
+  const sizeTabs = section.querySelectorAll('[data-size-tab]');
+  const sizePanels = section.querySelectorAll('[data-size-panel]');
+  const descriptionToggle = section.querySelector('[data-description-toggle]');
+  const descriptionShort = section.querySelector('[data-description-short]');
+  const descriptionFull = section.querySelector('[data-description-full]');
+
+  sizeTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.sizeTab;
+      sizeTabs.forEach(btn => btn.classList.toggle('is-active', btn === tab));
+      sizePanels.forEach(panel => {
+        panel.classList.toggle('is-active', panel.dataset.sizePanel === target);
+      });
+    });
+  });
+
+  if (descriptionToggle && descriptionShort && descriptionFull) {
+    descriptionToggle.addEventListener('click', () => {
+      const isExpanded = !descriptionFull.hasAttribute('hidden');
+      if (isExpanded) {
+        descriptionFull.setAttribute('hidden', '');
+        descriptionShort.removeAttribute('hidden');
+        descriptionToggle.textContent = 'Leer todo';
+      } else {
+        descriptionFull.removeAttribute('hidden');
+        descriptionShort.setAttribute('hidden', '');
+        descriptionToggle.textContent = 'Ver menos';
+      }
+    });
+  }
+
+  // Lógica de fecha de entrega dinámica
+  const deliveryElement = section.querySelector('[data-delivery-estimation]');
+  if (deliveryElement) {
+    const preorderText = deliveryElement.dataset.preorderText;
+    if (preorderText && preorderText.trim() !== '') {
+      deliveryElement.textContent = preorderText;
+    } else {
+    const minDays = parseInt(deliveryElement.dataset.minDays) || 3;
+    const maxDays = parseInt(deliveryElement.dataset.maxDays) || 6;
+    
+    const today = new Date();
+    
+    const getDeliveryDate = (daysToAdd) => {
+      const date = new Date(today);
+      date.setDate(today.getDate() + daysToAdd);
+      const month = date.toLocaleString('es-ES', { month: 'short' });
+      // Capitalizar primera letra (ej: nov -> Nov)
+      const monthCap = month.charAt(0).toUpperCase() + month.slice(1);
+      return `${monthCap} ${date.getDate()}`;
+    };
+    
+    const minDateStr = getDeliveryDate(minDays);
+    const maxDateStr = getDeliveryDate(maxDays);
+    
+    deliveryElement.textContent = `Recibe entre ${minDateStr} - ${maxDateStr}`;
+    }
+  }
+
+  // Review Carousel
+  const reviewsTrack = section.querySelector('[data-reviews-track]');
+  const reviewsNextBtn = section.querySelector('[data-reviews-next]');
+  const reviewsPrevBtn = section.querySelector('[data-reviews-prev]');
+  
+  if (reviewsTrack) {
+    if (reviewsNextBtn) {
+      reviewsNextBtn.addEventListener('click', () => {
+        const slide = reviewsTrack.querySelector('.pdp-hero--review-slide');
+        if (slide) {
+          const slideWidth = slide.offsetWidth;
+          const gap = 15;
+          reviewsTrack.scrollBy({ left: slideWidth + gap, behavior: 'smooth' });
+        }
+      });
+    }
+    
+    if (reviewsPrevBtn) {
+      reviewsPrevBtn.addEventListener('click', () => {
+        const slide = reviewsTrack.querySelector('.pdp-hero--review-slide');
+        if (slide) {
+          const slideWidth = slide.offsetWidth;
+          const gap = 15;
+          reviewsTrack.scrollBy({ left: -(slideWidth + gap), behavior: 'smooth' });
+        }
+      });
+    }
+  }
+
+  // Toast functionality
+  const toast = document.getElementById('pdp-hero-toast');
+  let toastTimeout;
+
+  function showToast(message) {
+    if (!toast) return;
+    const textEl = toast.querySelector('.pdp-hero--toast-text');
+    if (textEl && message) textEl.textContent = message;
+    
+    toast.classList.add('is-visible');
+    
+    if (toastTimeout) clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      toast.classList.remove('is-visible');
+    }, 3000);
+  }
+
+  // Listen for toast requests from other sections
+  document.addEventListener('snc:show-toast', (event) => {
+    showToast(event.detail.message || 'Agregado al carrito');
+  });
+
+  // Listen for variant changes from the sticky bar
+  document.addEventListener('snc:sticky-variant:change', (event) => {
+    const variant = event.detail.variant;
+    if (!variant) return;
+
+    // Update internal state
+    selectedVariantId = variant.id;
+
+    // Update hero's own selectors visually
+    if (sizeButtons.length > 0) {
+      const sizeOptionIndex = parseInt(sizeButtons[0].dataset.optionPosition) - 1;
+      const sizeValue = variant.options[sizeOptionIndex];
+      sizeButtons.forEach(btn => btn.classList.toggle('is-selected', btn.dataset.sizeValue === sizeValue));
+      selectedSize = sizeValue;
+    }
+
+    if (colorButtons.length > 0) {
+      const colorOptionIndex = parseInt(colorButtons[0].dataset.optionPosition) - 1;
+      const colorValue = variant.options[colorOptionIndex];
+      colorButtons.forEach(btn => btn.classList.toggle('is-selected', btn.dataset.colorValue === colorValue));
+      selectedColor = colorValue;
+      
+      // Filtrar galería si el cambio vino desde la barra sticky
+      filterGallery(selectedColor);
+      updateSizeAvailability(selectedColor);
+    }
+
+    // Call the existing update function to sync everything else in the hero
+    updateVariantSelection(variant);
+  });
+
+  function bindQuickAddButtons(scope) {
+    const buttons = (scope || section).querySelectorAll('[data-quick-add]');
+    buttons.forEach(btn => {
+      if (btn.dataset.quickAddBound === 'true') return;
+      btn.dataset.quickAddBound = 'true';
+      btn.addEventListener('click', function() {
+        const variantId = this.dataset.quickAdd;
+        if (!variantId) return;
+        
+        this.disabled = true;
+        this.style.opacity = '0.5';
+        
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/cart/add.js', true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        
+        xhr.onload = () => {
+          this.disabled = false;
+          this.style.opacity = '';
+          if (xhr.status >= 200 && xhr.status < 300) {
+              if (typeof window.updateSideCart === 'function') window.updateSideCart();
+              showToast('Agregado al carrito');
+              if (typeof window.openCartDrawer === 'function') window.openCartDrawer();
+          }
+        };
+        
+        xhr.send(JSON.stringify({ items: [{ id: variantId, quantity: 1 }] }));
+      });
+    });
+  }
+
+  bindQuickAddButtons(section);
+
+  // Complementary recommendations (Shopify) with fallback to static list
+  const complementarySection = section.querySelector('[data-complementary]');
+  if (complementarySection) {
+    const productId = complementarySection.dataset.productId;
+    const recommendationsUrl = complementarySection.dataset.recommendationsUrl;
+    const limit = parseInt(complementarySection.dataset.limit, 10) || 4;
+    const grid = complementarySection.querySelector('[data-complementary-grid]');
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    if (productId && recommendationsUrl && grid) {
+      const url = `${recommendationsUrl}.json?product_id=${productId}&limit=${limit}&intent=complementary`;
+      fetch(url)
+        .then(response => response.ok ? response.json() : null)
+        .then(data => {
+          if (!data || !Array.isArray(data.products) || data.products.length === 0) return;
+          const filteredProducts = data.products.filter(item => String(item.id) !== String(productId));
+          if (filteredProducts.length === 0) return;
+          const itemsHtml = filteredProducts.map(item => {
+            const title = item.title || '';
+            const productUrl = item.url || '#';
+            const imageUrl = item.featured_image || (item.images && item.images[0]) || '';
+            const price = typeof item.price === 'number' ? formatMoney(item.price) : '';
+            const variants = Array.isArray(item.variants) ? item.variants : [];
+            const preferredVariant = variants.find(variant => variant.available) || variants[0];
+            const variantId = preferredVariant ? preferredVariant.id : '';
+            const quickAddAttrs = variantId ? `data-quick-add="${variantId}" aria-label="Agregar ${escapeHtml(title)}"` : 'disabled aria-label="No disponible"';
+
+            return `
+              <div class="pdp-hero--complementary-item">
+                <a href="${escapeHtml(productUrl)}" class="pdp-hero--complementary-image">
+                  ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" loading="lazy" alt="${escapeHtml(title)}">` : ''}
+                </a>
+                <a href="${escapeHtml(productUrl)}" class="pdp-hero--complementary-info">
+                  <p class="pdp-hero--complementary-name">${escapeHtml(title)}</p>
+                  <p class="pdp-hero--complementary-price">${price}</p>
+                </a>
+                <button class="pdp-hero--complementary-add" type="button" ${quickAddAttrs}>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                </button>
+              </div>
+            `;
+          }).join('');
+
+          if (itemsHtml) {
+            grid.innerHTML = itemsHtml;
+            bindQuickAddButtons(grid);
+          }
+        })
+        .catch(() => {});
+    }
+  }
+
+})();
+</script>
+
+{% schema %}
+{
+  "name": "SNC PDP Hero",
+  "class": "section--pdp-hero",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Badges Dinámicos"
+    },
+    {
+      "type": "paragraph",
+      "content": "Configura los handles de las colecciones para mostrar los badges automáticamente. Prioridad: Pre-Order > Best Sellers > Remates > Nuevos > Edición Limitada."
+    },
+    {
+      "type": "text",
+      "id": "collection_bestseller",
+      "label": "Handle Colección Best Sellers",
+      "default": "best-sellers"
+    },
+    {
+      "type": "text",
+      "id": "collection_sale",
+      "label": "Handle Colección Rebajas",
+      "default": "rebajas"
+    },
+    {
+      "type": "text",
+      "id": "collection_new",
+      "label": "Handle Colección Nuevos",
+      "default": "new-arrivals"
+    },
+    {
+      "type": "text",
+      "id": "tag_limited",
+      "label": "Tag para Edición Limitada",
+      "default": "Edición Limitada",
+      "info": "Agrega este tag al producto para mostrar el badge."
+    },
+    {
+      "type": "text",
+      "id": "tag_preorder",
+      "label": "Tag para Pre-Order",
+      "default": "pre-order",
+      "info": "Agrega este tag al producto para mostrar el badge Pre-Order."
+    },
+    {
+      "type": "header",
+      "content": "Información de Entrega"
+    },
+    {
+      "type": "range",
+      "id": "delivery-days-min",
+      "label": "Días mínimos de entrega",
+      "min": 1,
+      "max": 30,
+      "step": 1,
+      "default": 3,
+      "unit": "d"
+    },
+    {
+      "type": "range",
+      "id": "delivery-days-max",
+      "label": "Días máximos de entrega",
+      "min": 1,
+      "max": 30,
+      "step": 1,
+      "default": 6,
+      "unit": "d"
+    },
+    {
+      "type": "text",
+      "id": "delivery-country",
+      "label": "País/región de entrega",
+      "default": "México",
+      "info": "Texto que aparece después de 'días hábiles'. Déjalo vacío para no mostrar país."
+    },
+    {
+      "type": "header",
+      "content": "Contenido de Acordeones"
+    },
+    {
+      "type": "richtext",
+      "id": "shipping-returns-content",
+      "label": "Contenido: Envíos y devoluciones",
+      "default": "<p>Información sobre envíos y devoluciones.</p>"
+    },
+    {
+      "type": "richtext",
+      "id": "size-guide-content",
+      "label": "Contenido: Como elegir la talla correcta",
+      "default": "<p>Guía para elegir la talla correcta.</p>"
+    },
+    {
+      "type": "header",
+      "content": "Completa el look"
+    },
+    {
+      "type": "text",
+      "id": "complementary_title",
+      "label": "Título",
+      "default": "Completa el look"
+    },
+    {
+      "type": "range",
+      "id": "complementary_limit",
+      "label": "Cantidad de recomendaciones",
+      "min": 2,
+      "max": 10,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "product_list",
+      "id": "complementary_products",
+      "label": "Productos",
+      "limit": 10
+    }
+  ],
+  "blocks": [
+    {
+      "type": "@app"
+    },
+    {
+      "type": "review",
+      "name": "Reseña",
+      "limit": 10,
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Foto del cliente"
+        },
+        {
+          "type": "text",
+          "id": "author",
+          "label": "Nombre",
+          "default": "Cliente Feliz"
+        },
+        {
+          "type": "textarea",
+          "id": "text",
+          "label": "Reseña",
+          "default": "Me encantaron, son súper cómodos."
+        },
+        {
+          "type": "range",
+          "id": "stars",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "label": "Estrellas",
+          "default": 5
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "SNC PDP Hero"
+    }
+  ]
+}
+{% endschema %}

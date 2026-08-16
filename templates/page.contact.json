@@ -1,0 +1,85 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main": {
+      "type": "page",
+      "disabled": true,
+      "custom_css": [],
+      "settings": {
+        "show-title": false,
+        "background-color": "none",
+        "white-text": false,
+        "container-width": "1",
+        "spacing-above": "half",
+        "spacing-below": "half",
+        "mobile-spacing-above": "half",
+        "mobile-spacing-below": "half"
+      }
+    },
+    "snc_info_hero_NYKRrg": {
+      "type": "snc-info-hero",
+      "name": "SNC Info Hero",
+      "settings": {
+        "image": "shopify://shop_images/F3645BFF-3618-47D3-BAD0-0114DFCC55D9_1_201_a.jpg",
+        "height_vh": 80,
+        "title": "Contacta con Kwara",
+        "title_size": 50,
+        "subtitle": "Obtén ayuda",
+        "subtitle_size": 20,
+        "text_color": "#FFFFFF",
+        "overlay_color": "#000000",
+        "overlay_opacity": 30
+      }
+    },
+    "snc_contact_form_RcDxDj": {
+      "type": "snc-contact-form",
+      "blocks": {
+        "info_column_j9rjqy": {
+          "type": "info_column",
+          "settings": {
+            "subtitle": "Llámanos",
+            "title": "+52 443 606 8656"
+          }
+        },
+        "info_column_Bzpap3": {
+          "type": "info_column",
+          "settings": {
+            "subtitle": "Escríbenos",
+            "title": "info@kwaramx,com"
+          }
+        },
+        "info_column_YwKnYf": {
+          "type": "info_column",
+          "settings": {
+            "subtitle": "Visítanos",
+            "title": "Michoacán, México"
+          }
+        }
+      },
+      "block_order": [
+        "info_column_j9rjqy",
+        "info_column_Bzpap3",
+        "info_column_YwKnYf"
+      ],
+      "name": "SNC Contact Form",
+      "settings": {
+        "subtitle": "CONTÁCTANOS",
+        "title": "Estamos aquí para ayudarte",
+        "text": "<p>Si tienes alguna pregunta, no dudes en contactarnos. Rellena el formulario y nos pondremos en contacto contigo lo antes posible.</p>"
+      }
+    }
+  },
+  "order": [
+    "main",
+    "snc_info_hero_NYKRrg",
+    "snc_contact_form_RcDxDj"
+  ]
+}

@@ -1,0 +1,56 @@
+{%- liquid
+  assign target = target | default: 'mujer'
+  assign gender_handle = gender_handle | default: target
+  assign default_items = blank
+  
+  comment
+    Usar los parámetros pasados directamente si están disponibles
+  endcomment
+  if target == 'mujer'
+    if default_dropdown_items_mujer != blank and default_dropdown_items_mujer.size > 0
+      assign default_items = default_dropdown_items_mujer
+    endif
+  elsif target == 'hombre'
+    if default_dropdown_items_hombre != blank and default_dropdown_items_hombre.size > 0
+      assign default_items = default_dropdown_items_hombre
+    endif
+  endif
+  
+  assign has_items = false
+  if default_items != blank and default_items.size > 0
+    assign has_items = true
+  endif
+-%}
+
+{%- if has_items -%}
+  <div class="custom-header--filter-group">
+    <ul class="custom-header--filter-list">
+      {%- for item_pair in default_items -%}
+        {%- assign item_parts = item_pair | split: '|' -%}
+        {%- if item_parts.size == 2 -%}
+          {%- assign item_label = item_parts[0] | strip -%}
+          {%- assign collection_handle = item_parts[1] | strip -%}
+          {%- if item_label != blank and collection_handle != blank -%}
+            {%- comment -%} 
+              Nueva lógica invertida:
+              - Navegamos a la colección secundaria (ORIGEN, BEST SELLERS, etc.)
+              - Pasamos el género (hombre/mujer) como filtro
+              URL: /collections/{collection_handle}?gender_filter={target}
+            {%- endcomment -%}
+            {%- assign item_url = '/collections/' | append: collection_handle | append: '?gender_filter=' | append: gender_handle -%}
+            <li>
+              <a 
+                href="{{ item_url }}" 
+                class="custom-header--filter-link" 
+                data-collection-handle="{{ collection_handle }}"
+                data-gender-filter="{{ gender_handle }}"
+              >
+                {{ item_label | escape }}
+              </a>
+            </li>
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+    </ul>
+  </div>
+{%- endif -%}

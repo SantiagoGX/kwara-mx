@@ -1,0 +1,3391 @@
+{%- liquid
+  comment
+    Si section.settings.collection está configurado, usar esa colección específica,
+    de lo contrario usar la colección actual de la página (collection) que Shopify proporciona automáticamente
+  endcomment
+  assign target_collection = blank
+  if section.settings.collection != blank and section.settings.collection != ''
+    assign target_collection = collections[section.settings.collection]
+  endif
+  if target_collection != blank
+    assign collection = target_collection
+  endif
+  comment
+    Si no se asignó ninguna colección (setting vacío o colección no encontrada),
+    usar la variable 'collection' que Shopify proporciona automáticamente en páginas de colección.
+    No necesitamos hacer nada aquí porque 'collection' ya existe.
+  endcomment
+  assign filter_count = 0
+  assign has_collection_filter = false
+  for filter in collection.filters
+    if filter.active_values.size > 0
+      assign filter_count = filter_count | plus: filter.active_values.size
+    endif
+    if filter.param_name == 'filter.p.collection'
+      assign has_collection_filter = true
+    endif
+  endfor
+
+  assign sort_by_current = collection.sort_by | default: collection.default_sort_by
+  assign sort_by_label = 'Destacados'
+  for option in collection.sort_options
+    if option.value == sort_by_current
+      assign sort_by_label = option.name
+      break
+    endif
+  endfor
+
+  assign promo_image = section.settings.promo_image | default: collection.image
+  assign active_collection_filters = ''
+  assign raw_query_params = request.query_string | split: '&'
+  for raw_param in raw_query_params
+    assign key_value = raw_param | split: '='
+    assign param_key = key_value[0]
+    if param_key == 'filter.p.collection'
+      assign param_value = key_value[1] | url_decode | downcase | strip
+      if param_value != ''
+        if active_collection_filters == ''
+          assign active_collection_filters = param_value
+        else
+          assign active_collection_filters = active_collection_filters | append: ',' | append: param_value
+        endif
+      endif
+    endif
+  endfor
+  assign active_collection_filters_wrapped = ''
+  if active_collection_filters != ''
+    assign active_collection_filters_wrapped = ',' | append: active_collection_filters | append: ','
+  endif
+
+  assign manual_collection_count = 0
+  if has_collection_filter == false and active_collection_filters != ''
+    assign manual_collection_tokens = active_collection_filters | split: ','
+    assign manual_collection_count = manual_collection_tokens.size
+    assign filter_count = filter_count | plus: manual_collection_count
+  endif
+-%}
+
+<style>
+  /* SNC PLP Styles */
+  .snc-plp--root {
+    width: 100%;
+    max-width: 100vw;
+    margin: 0;
+    margin-top: var(--custom-header-total-height, 102.53px);
+    margin-bottom: 40px;
+    padding: 0;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .snc-plp--header-bar {
+    max-width: 1512px;
+    margin: 0;          /* Igual que header: sin auto para no centrar */
+    margin-top: 30px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0 20px;
+    box-sizing: border-box;
+    order: 1;
+    flex-shrink: 0;
+  }
+
+  .snc-plp--title {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 64px;
+    font-weight: normal;
+    margin: 0;
+    color: #2A4432;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .snc-plp--title-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  /* Ocultar icono de búsqueda en desktop */
+  .snc-plp--search-mobile {
+    display: none;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .snc-plp--controls {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .snc-plp--filters-host {
+    max-width: 1512px;
+    width: 100%;
+    margin: 0;          /* Igual que header: sin auto */
+    margin-bottom: 20px;
+    padding: 0 20px;
+    box-sizing: border-box;
+    order: 1.5;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Popover de filtros propios */
+  .snc-plp--filters-popover {
+    position: fixed;
+    top: calc(var(--custom-header-total-height, 102.53px) + 20px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 40px);
+    max-width: 1512px;
+    max-height: 80vh;
+    padding: 20px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    overflow: auto;
+    z-index: 11001;
+    display: none;
+  }
+
+  .snc-plp--filters-popover.is-open {
+    display: block;
+  }
+
+  .snc-plp--filters-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 11000;
+  }
+
+  .snc-plp--filters-overlay.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .snc-plp--filters-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.06);
+    color: #2A4432;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    z-index: 11002;
+  }
+
+  /* Formulario de filtros */
+  .snc-plp--filter-form {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(150px, 1fr));
+    gap: 22px;
+  }
+
+  .snc-plp--filter-block {
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .snc-plp--filter-title {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 16px 0;
+    color: #1e1e1e;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    border-bottom: 1px solid #dcdcdc;
+    padding-bottom: 6px;
+  }
+
+  .snc-plp--filter-options {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .snc-plp--filter-options::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .snc-plp--filter-options::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+  }
+
+  .snc-plp--filter-options::-webkit-scrollbar-thumb {
+    background: #2A4432;
+    border-radius: 3px;
+  }
+
+  .snc-plp--filter-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 0;
+    padding: 0;
+    position: relative;
+  }
+
+  /* Muestras de color para filtro de color */
+  .snc-plp--filter-option-color {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 0;
+    padding: 0;
+    position: relative;
+  }
+
+  .snc-plp--color-swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid #e5e5e5;
+    flex-shrink: 0;
+    display: block;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    background: var(--swatch-color, #ccc);
+  }
+
+  .snc-plp--color-swatch.two-color {
+    border-radius: 50%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .snc-plp--color-swatch.two-color::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 50%;
+    height: 100%;
+    background: var(--swatch-color-1, #ccc);
+  }
+
+  .snc-plp--color-swatch.two-color::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 50%;
+    height: 100%;
+    background: var(--swatch-color-2, #ccc);
+  }
+
+  .snc-plp--filter-option:last-child {
+    margin-bottom: 0;
+  }
+
+  .snc-plp--filter-option input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    width: 1px;
+    height: 1px;
+  }
+
+  .snc-plp--filter-option label {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 15px;
+    color: #8a8a8a;
+    cursor: pointer;
+    flex: 1;
+    user-select: none;
+    font-weight: 600;
+    transition: color 0.2s ease;
+  }
+
+  .snc-plp--filter-option:hover label {
+    color: #2A4432;
+  }
+
+  .snc-plp--filter-option input[type="checkbox"]:checked ~ label {
+    color: #BB4700;
+    font-weight: 700;
+  }
+
+  .snc-plp--filter-option-color .snc-plp--color-swatch {
+    display: none;
+  }
+
+  .snc-plp--price-range {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .snc-plp--price-range-inputs {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .snc-plp--price-range-inputs label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+  }
+
+  .snc-plp--price-label {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    color: #2A4432;
+  }
+
+  .snc-plp--price-separator {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    color: #2A4432;
+    padding-top: 20px;
+  }
+
+  .snc-plp--price-range-info {
+    margin-top: 4px;
+  }
+
+  .snc-plp--price-range-info small {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 12px;
+    color: #666;
+  }
+
+  .snc-plp--price-range input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #e5e5e5;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+  }
+
+  .snc-plp--filters-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .snc-plp--btn {
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+  }
+
+  .snc-plp--btn-primary {
+    background: #2A4432;
+    color: #fff;
+  }
+
+  .snc-plp--btn-secondary {
+    background: #f2f2f2;
+    color: #2A4432;
+  }
+
+  .snc-plp--filter-button,
+  .snc-plp--sort-button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #F1F1F1;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 15.42px;
+    font-weight: 700;
+    color: #2A4432;
+    transition: background-color 0.2s ease;
+    position: relative;
+  }
+
+  .snc-plp--filter-button:hover,
+  .snc-plp--sort-button:hover {
+    background-color: #e5e5e5;
+  }
+
+  .snc-plp--filters-count {
+    font-weight: normal;
+    font-size: 15.42px;
+    color: #2A4432;
+    margin-left: 4px;
+  }
+
+  .snc-plp--filters-count.is-empty {
+    display: none;
+  }
+
+  /* Dropdown de ordenamiento */
+  .snc-plp--sort-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    min-width: 220px;
+    max-height: 400px;
+    overflow-y: auto;
+    z-index: 10002;
+    display: none;
+    padding: 8px 0;
+  }
+
+  .snc-plp--sort-dropdown.is-open {
+    display: block;
+  }
+
+  .snc-plp--sort-option {
+    display: block;
+    width: 100%;
+    padding: 12px 20px;
+    border: none;
+    background: none;
+    text-align: left;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    color: #2A4432;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+
+  .snc-plp--sort-option:hover {
+    background-color: #f5f5f5;
+  }
+
+  .snc-plp--sort-option.is-active {
+    font-weight: 700;
+    background-color: #f0f0f0;
+  }
+
+  .snc-plp--arrow-icon {
+    width: 10px;
+    height: 10px;
+    display: block;
+    object-fit: contain;
+    filter: brightness(0) saturate(100%) invert(20%) sepia(15%) saturate(1500%) hue-rotate(90deg) brightness(0.3);
+  }
+
+  /* Layout principal */
+  .snc-plp--hero {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: minmax(600px, auto);
+    gap: 10px;
+    max-width: 1512px;
+    width: 100%;
+    margin: 0;          /* Igual que header: sin auto */
+    margin-bottom: 20px;
+    padding: 0 20px;
+    box-sizing: border-box;
+    align-items: start;
+    justify-content: stretch;
+    order: 2;
+  }
+
+  /* Cuando hay filtros activos, cambiar a grid uniforme sin espacio para imagen */
+  .snc-plp--hero.has-filters {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .snc-plp--hero.has-filters .snc-plp--promo-wrapper {
+    display: none;
+  }
+
+  .snc-plp--promo-wrapper {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  .snc-plp--promo-wrapper.is-single-row {
+    grid-row: 1 / 2;
+  }
+
+  .snc-plp--promo-wrapper.is-single-row .snc-plp--promo-image {
+    height: 600px;
+  }
+
+  .snc-plp--promo-wrapper.is-hidden {
+    display: none;
+  }
+
+  .snc-plp--promo-image {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    height: calc(600px * 2 + 10px);
+    border-radius: 10px;
+    overflow: hidden;
+    object-fit: cover;
+    display: block;
+  }
+
+  .snc-plp--hero .snc-plp--product-card {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .snc-plp--grid-rest {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    max-width: 1512px;
+    width: 100%;
+    margin: 0;          /* Igual que header: sin auto */
+    padding: 0 20px 20px;
+    box-sizing: border-box;
+    align-items: start;
+    justify-content: stretch;
+    order: 3;
+  }
+
+  /* Indicador de carga para scroll infinito */
+  .snc-plp--load-more {
+    width: 100%;
+    padding: 40px 20px;
+    text-align: center;
+    order: 4;
+  }
+
+  .snc-plp--load-more-button {
+    background-color: #2A4432;
+    color: #ffffff;
+    border: none;
+    padding: 12px 30px;
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: opacity 0.2s ease;
+    display: inline-block;
+  }
+
+  .snc-plp--load-more-button:hover {
+    opacity: 0.8;
+  }
+
+  .snc-plp--loader {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .snc-plp--spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #2A4432;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  .snc-plp--loader p {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    color: #2A4432;
+    margin: 0;
+  }
+
+  /* Mensaje cuando no hay productos */
+  .snc-plp--no-products {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    order: 4;
+  }
+
+  .snc-plp--no-products p {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 16px;
+    color: #2A4432;
+    margin: 0;
+  }
+
+  .snc-plp--grid-rest .snc-plp--product-card {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+
+  .snc-plp--product-card {
+    position: relative;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .snc-plp--product-image-wrapper {
+    position: relative;
+    width: 100%;
+    height: 600px;
+    overflow: hidden;
+    border-radius: 10px;
+  }
+
+  .snc-plp--product-image-link {
+    display: block;
+    width: 100%;
+    height: 100%;
+    position: relative;
+  }
+
+  .snc-plp--product-main-image,
+  .snc-plp--product-hover-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    transition: opacity 0.3s ease;
+  }
+
+  /* Para imágenes horizontales/cuadradas, usar contain para que se vean completas */
+  .snc-plp--product-image-wrapper.has-landscape .snc-plp--product-main-image,
+  .snc-plp--product-image-wrapper.has-landscape .snc-plp--product-hover-image {
+    object-fit: contain;
+    background: #f5f5f5;
+  }
+
+  .snc-plp--product-hover-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+  }
+
+  .snc-plp--product-image-wrapper:hover .snc-plp--product-main-image {
+    opacity: 0;
+  }
+
+  .snc-plp--product-image-wrapper:hover .snc-plp--product-hover-image {
+    opacity: 1;
+  }
+
+  .snc-plp--favorite-button {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    z-index: 10;
+    width: 23px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  /* Botón de agregar al carrito debe estar detrás del popup de filtros */
+  .snc-plp--add-button {
+    z-index: 2;
+  }
+
+  body.snc-filters-open .snc-plp--add-button {
+    z-index: 0;
+  }
+  body.snc-filters-open .snc-plp--add-container,
+  body.snc-filters-open .snc-plp--add-wrapper,
+  body.snc-filters-open .snc-plp--add-button {
+    z-index: 0 !important;
+    pointer-events: none;
+  }
+
+  .snc-plp--favorite-button:hover {
+    transform: scale(1.1);
+    opacity: 0.8;
+  }
+
+  /* Ocultar corazones cuando el popover de filtros está abierto */
+  body.snc-filters-open .snc-plp--favorite-button {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .snc-plp--favorite-icon {
+    width: 23px;
+    height: 20px;
+    display: block;
+    object-fit: contain;
+  }
+
+  .snc-plp--favorite-button.is-active .snc-plp--favorite-icon {
+    opacity: 0;
+  }
+
+  .snc-plp--favorite-button.is-active {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232A4432'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+  }
+
+  .snc-plp--product-footer {
+    position: absolute;
+    bottom: 30px;
+    left: 20px;
+    right: 20px;
+    height: 54px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .snc-plp--product-info {
+    flex: 1;
+    pointer-events: auto;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    padding-right: 60px;
+  }
+
+  .snc-plp--product-card:hover .snc-plp--product-info {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  .snc-plp--product-title-link {
+    text-decoration: none;
+    display: block;
+  }
+
+  .snc-plp--product-title {
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 16px;
+    font-weight: normal;
+    color: #2A4432;
+    margin: 0 0 6px 0;
+    line-height: 1.2;
+    min-height: 1.2em;
+  }
+
+  /* Asegurar que productos sin título (tarjetas de regalo) muestren algo */
+  .snc-plp--product-title:empty::before {
+    content: attr(data-fallback-title);
+    color: #2A4432;
+  }
+
+  .snc-plp--product-price-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .snc-plp--product-compare-price {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    color: rgba(0, 0, 0, 0.4);
+    text-decoration: line-through;
+  }
+
+  .snc-plp--product-price {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    font-weight: normal;
+    color: #000000;
+  }
+
+  .snc-plp--add-container {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    z-index: 2;
+  }
+
+  /* Wrapper que contiene tallas + botón en línea */
+  .snc-plp--add-wrapper {
+    display: flex;
+    align-items: center;
+    background: #ffffff;
+    border-radius: 1000px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Estado inicial: solo el botón + visible */
+  .snc-plp--sizes-inline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    max-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    opacity: 0;
+    transition: max-width 0.3s cubic-bezier(0.4, 0, 0.2, 1), 
+                opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge */
+  }
+
+  .snc-plp--sizes-inline::-webkit-scrollbar {
+    display: none; /* Chrome/Safari */
+  }
+
+  /* Al hacer hover: expandir y mostrar tallas con scroll */
+  .snc-plp--add-container:hover .snc-plp--sizes-inline {
+    max-width: 400px;
+    padding: 0 8px 0 16px;
+    opacity: 1;
+  }
+  .snc-plp--add-container.is-open .snc-plp--sizes-inline {
+    max-width: 400px;
+    padding: 0 8px 0 16px;
+    opacity: 1;
+  }
+
+  .snc-plp--add-button {
+    width: 49px;
+    height: 49px;
+    border-radius: 50%;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 2;
+    transition: width 0.3s ease, border-radius 0.3s ease, background-color 0.3s ease;
+    overflow: hidden;
+  }
+
+  .snc-plp--plus-icon {
+    width: 18px;
+    height: 18px;
+    display: block;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+
+  .snc-plp--size-option {
+    background: none;
+    border: none;
+    padding: 6px 4px;
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 16px;
+    font-weight: 700;
+    color: #2A4432;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    line-height: 1;
+    white-space: nowrap;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .snc-plp--size-option:hover:not(:disabled) {
+    background: rgba(42, 68, 50, 0.1);
+    transform: scale(1.05);
+  }
+
+  .snc-plp--size-option:active:not(:disabled) {
+    background: rgba(42, 68, 50, 0.2);
+    transform: scale(0.95);
+  }
+
+  .snc-plp--size-option:disabled {
+    display: none;
+  }
+
+  /* Icono de check para éxito al agregar */
+  .snc-plp--check-icon {
+    width: 18px;
+    height: 18px;
+    display: block;
+  }
+
+  /* Estilos para producto de variante única (Agregar) */
+  .snc-plp--single-variant .snc-plp--add-button {
+    /* Mantener estilo por defecto (círculo) */
+  }
+   
+  .snc-plp--single-variant .snc-plp--plus-icon {
+    display: block;
+  }
+   
+  .snc-plp--single-variant .snc-plp--add-button::after {
+    content: 'Agregar';
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 16px;
+    font-weight: 700;
+    color: #2A4432;
+    line-height: 1;
+    white-space: nowrap;
+    display: none;
+  }
+
+  /* Hover en variante única: expandir y mostrar texto */
+  .snc-plp--single-variant .snc-plp--add-container:hover .snc-plp--add-button {
+    width: 110px;
+    padding: 0 20px;
+    border-radius: 100px;
+  }
+  .snc-plp--single-variant .snc-plp--add-container:hover .snc-plp--plus-icon {
+    display: none;
+  }
+  .snc-plp--single-variant .snc-plp--add-container:hover .snc-plp--add-button::after {
+    display: block;
+  }
+
+  /* Estado de éxito - prevenir hover mientras muestra check */
+  .snc-plp--add-container.is-success .snc-plp--sizes-inline {
+    max-width: 0 !important;
+    padding: 0 !important;
+    opacity: 0 !important;
+  }
+
+  .snc-plp--add-container.is-success:hover .snc-plp--sizes-inline {
+    max-width: 0 !important;
+    padding: 0 !important;
+    opacity: 0 !important;
+  }
+
+  /* Fallback: dropdown para productos sin tallas (oculto por defecto) */
+  .snc-plp--sizes-dropdown {
+    display: none;
+  }
+
+  /* Responsivo: 1 columna con imagen editorial intercalada */
+  @media (max-width: 767px) {
+    .snc-plp--header-bar {
+      padding: 0 15px;
+      max-width: 100%;
+      margin-top: 15px;
+      margin-bottom: 15px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .snc-plp--title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .snc-plp--title {
+      font-size: 28px;
+    }
+
+    .snc-plp--search-icon-mobile {
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+      opacity: 0.8;
+      transition: opacity 0.2s;
+    }
+
+    .snc-plp--search-icon-mobile:hover {
+      opacity: 1;
+    }
+
+    .snc-plp--search-mobile {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .snc-plp--controls {
+      gap: 15px;
+      width: 100%;
+      justify-content: flex-start;
+    }
+
+    .snc-plp--filter-button,
+    .snc-plp--sort-button {
+      font-size: 13px;
+    }
+
+    /* Hero grid: 1 columna */
+    .snc-plp--hero {
+      grid-template-columns: 1fr;
+      grid-auto-rows: auto;
+      max-width: 100%;
+      padding: 0 15px;
+      gap: 15px;
+    }
+
+    /* Imagen editorial ocupa toda la fila (después de 2 productos) */
+    .snc-plp--promo-wrapper {
+      grid-column: 1;
+      grid-row: auto;
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+      order: 3; /* Después de los primeros 2 productos */
+    }
+
+    .snc-plp--promo-image {
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+      height: auto;
+      aspect-ratio: 1 / 1.3; /* Proporción más cuadrada para móvil */
+    }
+
+    .snc-plp--hero .snc-plp--product-card {
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+    }
+
+    .snc-plp--hero .snc-plp--product-image-wrapper {
+      height: auto;
+      aspect-ratio: 1 / 1.2;
+    }
+
+    /* Grid rest: 1 columna */
+    .snc-plp--grid-rest {
+      grid-template-columns: 1fr;
+      max-width: 100%;
+      padding: 0 15px 20px;
+      gap: 15px;
+    }
+
+    .snc-plp--grid-rest .snc-plp--product-card,
+    .snc-plp--product-card {
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+    }
+
+    .snc-plp--product-image-wrapper {
+      height: auto;
+      aspect-ratio: 1 / 1.2;
+    }
+
+    /* Botón add to cart más pequeño */
+    .snc-plp--add-wrapper {
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .snc-plp--add-button {
+      width: 40px;
+      height: 40px;
+    }
+
+    .snc-plp--plus-icon {
+      width: 14px;
+      height: 14px;
+    }
+
+    .snc-plp--sizes-inline {
+      gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .snc-plp--add-container:hover .snc-plp--sizes-inline,
+    .snc-plp--add-container.is-open .snc-plp--sizes-inline {
+      max-width: calc(100% - 50px);
+      padding: 0 6px 0 12px;
+    }
+
+    .snc-plp--size-option {
+      font-size: 13px;
+      padding: 4px 2px;
+    flex-shrink: 0;
+  }
+
+    /* Tamaños de texto más pequeños */
+    .snc-plp--product-title {
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .snc-plp--product-price,
+    .snc-plp--product-compare-price {
+      font-size: 12px;
+    }
+
+    .snc-plp--product-footer {
+      bottom: 20px;
+      left: 15px;
+      right: 15px;
+      height: 45px;
+    }
+
+    /* Sizes dropdown más compacto */
+  .snc-plp--sizes-dropdown {
+      padding: 8px 12px;
+      gap: 10px;
+    }
+
+    .snc-plp--size-option {
+      font-size: 14px;
+    }
+
+    /* Filtros responsive */
+    .snc-plp--filters-popover {
+      top: var(--custom-header-total-height, 70px);
+      left: 0;
+    right: 0;
+      transform: none;
+      width: 100%;
+      max-width: 100%;
+      max-height: calc(100vh - var(--custom-header-total-height, 70px));
+      border-radius: 0;
+      padding: 16px;
+      z-index: 11001;
+    }
+
+    .snc-plp--filter-form {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .snc-plp--filter-block {
+      padding: 0;
+    }
+
+    .snc-plp--filter-title {
+      font-size: 14px;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+    }
+
+    .snc-plp--filter-options {
+      max-height: none;
+      overflow: visible;
+    }
+
+    .snc-plp--filters-actions {
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .snc-plp--btn {
+      width: 100%;
+    }
+
+    .snc-plp--filters-close {
+      display: flex;
+    }
+
+    /* Favoritos más pequeños */
+    .snc-plp--favorite-button {
+      top: 15px;
+      right: 15px;
+      width: 20px;
+      height: 18px;
+    }
+
+    .snc-plp--favorite-icon {
+      width: 20px;
+      height: 18px;
+    }
+  }
+
+  /* Tablet: 2 columnas */
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .snc-plp--header-bar {
+      padding: 0 15px;
+      max-width: 100%;
+    }
+
+    .snc-plp--title {
+      font-size: 48px;
+    }
+
+    .snc-plp--hero {
+      grid-template-columns: repeat(2, 1fr);
+      grid-auto-rows: auto;
+      max-width: 100%;
+      padding: 0 16px;
+    }
+
+    .snc-plp--promo-wrapper {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+    }
+
+    .snc-plp--promo-image {
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+      height: auto;
+      aspect-ratio: 460 / 1200;
+    }
+
+    .snc-plp--hero .snc-plp--product-card {
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+    }
+
+    .snc-plp--hero .snc-plp--product-image-wrapper {
+      height: auto;
+      aspect-ratio: 460 / 600;
+    }
+
+    .snc-plp--grid-rest {
+      grid-template-columns: repeat(2, 1fr);
+      max-width: 100%;
+      padding: 0 16px 20px;
+    }
+
+    .snc-plp--grid-rest .snc-plp--product-card,
+    .snc-plp--product-card {
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+    }
+
+    .snc-plp--product-image-wrapper {
+      height: auto;
+      aspect-ratio: 460 / 600;
+    }
+
+    .snc-plp--add-wrapper {
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .snc-plp--add-button {
+      width: 45px;
+      height: 45px;
+    }
+
+    .snc-plp--sizes-inline {
+      gap: 10px;
+    }
+
+    .snc-plp--add-container:hover .snc-plp--sizes-inline {
+      max-width: 250px;
+      padding: 0 8px 0 14px;
+    }
+    .snc-plp--add-container.is-open .snc-plp--sizes-inline {
+      max-width: 250px;
+      padding: 0 8px 0 14px;
+    }
+
+    .snc-plp--size-option {
+      font-size: 14px;
+      padding: 5px 3px;
+    }
+
+    .snc-plp--plus-icon {
+      width: 16px;
+      height: 16px;
+    }
+
+    .snc-plp--filters-popover {
+      top: var(--custom-header-total-height, 102.53px);
+      left: 0;
+      right: 0;
+      transform: none;
+      width: 100%;
+      max-width: 100%;
+      max-height: calc(100vh - var(--custom-header-total-height, 102.53px));
+      border-radius: 0;
+      padding: 16px;
+    }
+
+    .snc-plp--filter-form {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+  }
+</style>
+
+<div class="snc-plp--root" data-section-id="{{ section.id }}">
+  {%- if collection -%}
+    <div class="snc-plp--header-bar">
+      <div class="snc-plp--title-row">
+      <h1 class="snc-plp--title">{{ collection.title }}</h1>
+        <button class="snc-plp--search-mobile" type="button" aria-label="Buscar" data-search-toggle-mobile>
+          <svg class="snc-plp--search-icon-mobile" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#2A4432" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+      </div>
+      
+      <div class="snc-plp--controls">
+        <button 
+          class="snc-plp--filter-button"
+          type="button"
+          aria-label="Filtrar por"
+        >
+          <span class="snc-plp--filter-label">
+            Filtrar por
+            <span 
+              class="snc-plp--filters-count{% if filter_count == 0 %} is-empty{% endif %}" 
+              data-active-filters-count
+            >
+              {% if filter_count > 0 %}({{ filter_count }}){% endif %}
+            </span>
+          </span>
+          <img 
+            src="{{ 'Arrow-down.svg' | asset_url }}" 
+            alt=""
+            class="snc-plp--arrow-icon"
+            width="10"
+            height="10"
+            aria-hidden="true"
+          >
+        </button>
+
+        <div class="snc-plp--sort-wrapper" style="position: relative;">
+        <button 
+          class="snc-plp--sort-button"
+          type="button"
+          aria-label="Organizar por"
+            data-sort-toggle
+        >
+          <span>Organizar por: {{ sort_by_label }}</span>
+          <img 
+            src="{{ 'Arrow-down.svg' | asset_url }}" 
+            alt=""
+            class="snc-plp--arrow-icon"
+            width="10"
+            height="10"
+            aria-hidden="true"
+          >
+        </button>
+          <div class="snc-plp--sort-dropdown" data-sort-dropdown>
+            {%- for option in collection.sort_options -%}
+              <button
+                type="button"
+                class="snc-plp--sort-option{% if option.value == sort_by_current %} is-active{% endif %}"
+                data-sort-value="{{ option.value }}"
+                data-sort-label="{{ option.name | escape }}"
+              >
+                {{ option.name }}
+              </button>
+            {%- endfor -%}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="snc-plp--filters-host">
+      <div class="snc-plp--filters-overlay" data-filters-overlay></div>
+      <div class="snc-plp--filters-popover" data-filters-popover aria-hidden="true">
+        <button type="button" class="snc-plp--filters-close" data-filters-close aria-label="Cerrar filtros">×</button>
+        <form
+          class="snc-plp--filter-form"
+          method="get"
+          action="{{ collection.url }}"
+          data-filters-form
+          data-collection-url="{{ collection.url }}"
+          data-sort-by="{{ sort_by_current }}"
+        >
+          <input type="hidden" name="sort_by" value="{{ sort_by_current }}">
+          
+          {%- comment -%}
+            Filtro manual de Colección (cuando Search & Discovery no expone filter.p.collection)
+          {%- endcomment -%}
+          {%- if has_collection_filter == false and section.settings.collection-filter-options != blank -%}
+            {%- assign manual_collection_rows = section.settings.collection-filter-options | newline_to_br | split: '<br />' -%}
+            <div class="snc-plp--filter-block">
+              <h3 class="snc-plp--filter-title">Colección</h3>
+              <div class="snc-plp--filter-options">
+                {%- for row in manual_collection_rows -%}
+                  {%- assign row_clean = row | strip -%}
+                  {%- if row_clean == '' -%}
+                    {%- continue -%}
+                  {%- endif -%}
+                  {%- assign parts = row_clean | split: '|' -%}
+                  {%- assign option_label = parts[0] | default: row_clean | strip -%}
+                  {%- assign option_handle = parts[1] | default: row_clean | strip | downcase -%}
+                  {%- if option_handle == '' -%}
+                    {%- continue -%}
+                  {%- endif -%}
+                  {%- assign handle_token = ',' | append: option_handle | append: ',' -%}
+                  <div class="snc-plp--filter-option">
+                    <input
+                      type="checkbox"
+                      id="Filter-{{ section.id }}-manual-collection-{{ forloop.index }}"
+                      name="filter.p.collection"
+                      value="{{ option_handle }}"
+                      {% if active_collection_filters_wrapped contains handle_token %}checked{% endif %}
+                    >
+                    <label for="Filter-{{ section.id }}-manual-collection-{{ forloop.index }}">
+                      {{ option_label }}
+                    </label>
+                  </div>
+                {%- endfor -%}
+              </div>
+            </div>
+          {%- endif -%}
+
+          {%- comment -%} Filtros de Search & Discovery {%- endcomment -%}
+          {%- for filter in collection.filters -%}
+            <div class="snc-plp--filter-block">
+              <h3 class="snc-plp--filter-title">{{ filter.label }}</h3>
+              <div class="snc-plp--filter-options">
+                {%- case filter.type -%}
+                  {%- when 'list' -%}
+                    {%- assign is_color_filter = false -%}
+                    {%- assign filter_label_lower = filter.label | downcase -%}
+                    {%- if filter_label_lower contains 'color' or filter_label_lower contains 'colour' -%}
+                      {%- assign is_color_filter = true -%}
+                    {%- endif -%}
+                    {%- for filter_value in filter.values -%}
+                      {%- if is_color_filter -%}
+                        {%- comment -%} Renderizar con muestra de color {%- endcomment -%}
+                        {%- assign color_value_lower = filter_value.value | downcase -%}
+                        {%- assign color_hex = '' -%}
+                        {%- comment -%} Mapeo de colores comunes {%- endcomment -%}
+                        {%- if color_value_lower contains 'negro' or color_value_lower contains 'black' -%}
+                          {%- assign color_hex = '#000000' -%}
+                        {%- elsif color_value_lower contains 'blanco' or color_value_lower contains 'white' -%}
+                          {%- assign color_hex = '#FFFFFF' -%}
+                        {%- elsif color_value_lower contains 'rojo' or color_value_lower contains 'red' -%}
+                          {%- assign color_hex = '#DB0A0A' -%}
+                        {%- elsif color_value_lower contains 'verde' or color_value_lower contains 'green' -%}
+                          {%- assign color_hex = '#20451B' -%}
+                        {%- elsif color_value_lower contains 'azul' or color_value_lower contains 'blue' -%}
+                          {%- assign color_hex = '#2DB1D9' -%}
+                        {%- elsif color_value_lower contains 'beige' or color_value_lower contains 'nude' -%}
+                          {%- assign color_hex = '#F5F5DC' -%}
+                        {%- elsif color_value_lower contains 'café' or color_value_lower contains 'cafe' or color_value_lower contains 'brown' or color_value_lower contains 'marron' or color_value_lower contains 'marrón' -%}
+                          {%- assign color_hex = '#8B4513' -%}
+                        {%- elsif color_value_lower contains 'gris' or color_value_lower contains 'gray' or color_value_lower contains 'grey' -%}
+                          {%- assign color_hex = '#808080' -%}
+                        {%- elsif color_value_lower contains 'morado' or color_value_lower contains 'purple' or color_value_lower contains 'violet' or color_value_lower contains 'violeta' -%}
+                          {%- assign color_hex = '#800080' -%}
+                        {%- elsif color_value_lower contains 'naranja' or color_value_lower contains 'orange' -%}
+                          {%- assign color_hex = '#FF8C00' -%}
+                        {%- elsif color_value_lower contains 'rosa' or color_value_lower contains 'pink' -%}
+                          {%- assign color_hex = '#F192F4' -%}
+                        {%- elsif color_value_lower contains 'amarillo' or color_value_lower contains 'yellow' -%}
+                          {%- assign color_hex = '#E9E70F' -%}
+                        {%- elsif color_value_lower contains 'olivo' -%}
+                          {%- assign color_hex = '#829F7C' -%}
+                        {%- elsif color_value_lower contains 'miel' -%}
+                          {%- assign color_hex = '#EB7C1D' -%}
+                        {%- elsif color_value_lower contains 'plateado' or color_value_lower contains 'silver' -%}
+                          {%- assign color_hex = '#9E9A9A' -%}
+                        {%- elsif color_value_lower contains 'azul marino' or color_value_lower contains 'navy' -%}
+                          {%- assign color_hex = '#2F25A4' -%}
+                        {%- elsif color_value_lower contains 'verde militar' -%}
+                          {%- assign color_hex = '#4B6518' -%}
+                        {%- elsif color_value_lower contains 'shedron' -%}
+                          {%- assign color_hex = '#E6651D' -%}
+                        {%- else -%}
+                          {%- assign color_hex = '#CCCCCC' -%}
+                        {%- endif -%}
+                        {%- assign has_two_colors = false -%}
+                        {%- assign color_hex_2 = '' -%}
+                        {%- if color_value_lower contains '/' -%}
+                          {%- assign has_two_colors = true -%}
+                          {%- assign color_parts = filter_value.value | split: '/' -%}
+                          {%- if color_parts.size >= 2 -%}
+                            {%- assign second_color = color_parts[1] | strip | downcase -%}
+                            {%- if second_color contains 'beige' or second_color contains 'nude' -%}
+                              {%- assign color_hex_2 = '#F5F5DC' -%}
+                            {%- elsif second_color contains 'verde' or second_color contains 'green' -%}
+                              {%- assign color_hex_2 = '#20451B' -%}
+                            {%- elsif second_color contains 'menta' -%}
+                              {%- assign color_hex_2 = '#4CD0B8' -%}
+                            {%- else -%}
+                              {%- assign color_hex_2 = '#CCCCCC' -%}
+                            {%- endif -%}
+                          {%- endif -%}
+                        {%- endif -%}
+                        <div class="snc-plp--filter-option snc-plp--filter-option-color">
+                          <input
+                            type="checkbox"
+                            id="Filter-{{ section.id }}-{{ filter.param_name }}-{{ forloop.index0 }}"
+                            name="{{ filter_value.param_name }}"
+                            value="{{ filter_value.value }}"
+                            {% if filter_value.active %}checked{% endif %}
+                          >
+                          {%- if has_two_colors -%}
+                            <span 
+                              class="snc-plp--color-swatch two-color"
+                              style="--swatch-color-1: {{ color_hex }}; --swatch-color-2: {{ color_hex_2 }};"
+                              aria-label="{{ filter_value.label }}"
+                            ></span>
+                          {%- else -%}
+                            <span 
+                              class="snc-plp--color-swatch"
+                              style="--swatch-color: {{ color_hex }}; background-color: {{ color_hex }};"
+                              aria-label="{{ filter_value.label }}"
+                            ></span>
+                          {%- endif -%}
+                          <label for="Filter-{{ section.id }}-{{ filter.param_name }}-{{ forloop.index0 }}">
+                            {{ filter_value.label }}
+                          </label>
+                        </div>
+                      {%- else -%}
+                        {%- comment -%} Renderizar filtro normal {%- endcomment -%}
+                        <div class="snc-plp--filter-option">
+                          <input
+                            type="checkbox"
+                            id="Filter-{{ section.id }}-{{ filter.param_name }}-{{ forloop.index0 }}"
+                            name="{{ filter_value.param_name }}"
+                            value="{{ filter_value.value }}"
+                            {% if filter_value.active %}checked{% endif %}
+                          >
+                          <label for="Filter-{{ section.id }}-{{ filter.param_name }}-{{ forloop.index0 }}">
+                            {{ filter_value.label }}
+                          </label>
+                        </div>
+                      {%- endif -%}
+                    {%- endfor -%}
+                  {%- when 'price_range' -%}
+                    <div class="snc-plp--price-range">
+                      <div class="snc-plp--price-range-inputs">
+                        <label for="Filter-{{ section.id }}-price-min">
+                          <span class="snc-plp--price-label">Min</span>
+                          <input
+                            type="number"
+                            id="Filter-{{ section.id }}-price-min"
+                            name="{{ filter.min_value.param_name }}"
+                            min="{{ filter.min_value.value | divided_by: 100 }}"
+                            max="{{ filter.max_value.value | divided_by: 100 }}"
+                            placeholder="{{ filter.min_value.value | divided_by: 100 }}"
+                            value="{% if filter.min_value.value %}{{ filter.min_value.value | divided_by: 100 }}{% endif %}"
+                            step="1"
+                          >
+                        </label>
+                        <span class="snc-plp--price-separator">-</span>
+                        <label for="Filter-{{ section.id }}-price-max">
+                          <span class="snc-plp--price-label">Max</span>
+                          <input
+                            type="number"
+                            id="Filter-{{ section.id }}-price-max"
+                            name="{{ filter.max_value.param_name }}"
+                            min="{{ filter.min_value.value | divided_by: 100 }}"
+                            max="{{ filter.max_value.value | divided_by: 100 }}"
+                            placeholder="{{ filter.max_value.value | divided_by: 100 }}"
+                            value="{% if filter.max_value.value %}{{ filter.max_value.value | divided_by: 100 }}{% endif %}"
+                            step="1"
+                          >
+                        </label>
+                      </div>
+                      <div class="snc-plp--price-range-info">
+                        <small>Rango: {{ filter.min_value.value | money }} - {{ filter.max_value.value | money }}</small>
+                      </div>
+                    </div>
+                {%- endcase -%}
+              </div>
+            </div>
+          {%- endfor -%}
+
+          <div class="snc-plp--filters-actions">
+            <button type="button" class="snc-plp--btn snc-plp--btn-secondary" data-filters-clear>
+              Limpiar
+            </button>
+            <button type="submit" class="snc-plp--btn snc-plp--btn-primary">
+              Aplicar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    {%- comment -%} Paginación de productos (solo disponibles) {%- endcomment -%}
+    {%- assign products_per_page = 52 -%}
+    {%- paginate collection.products by products_per_page -%}
+      {%- if paginate.current_page == 1 and promo_image != blank -%}
+    <div class="snc-plp--hero" data-hero-grid>
+          {%- comment -%} Verificar si hay filtros activos antes del loop {%- endcomment -%}
+          {%- assign has_active_filters = false -%}
+          {%- for filter in collection.filters -%}
+            {%- if filter.active_values.size > 0 -%}
+              {%- assign has_active_filters = true -%}
+              {%- break -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {%- comment -%} También verificar parámetros de URL para filtros {%- endcomment -%}
+          {%- if request.url contains 'filter.p.collection' -%}
+            {%- assign has_active_filters = true -%}
+          {%- endif -%}
+          {%- if request.url contains 'filter.v.option' or request.url contains 'filter.p.tag' or request.url contains 'filter.p.m.' or request.url contains 'filter.p.product_type' or request.url contains 'filter.p.vendor' -%}
+            {%- assign has_active_filters = true -%}
+          {%- endif -%}
+          {%- if request.url contains 'filter.v.price' -%}
+            {%- assign has_active_filters = true -%}
+          {%- endif -%}
+          
+          {%- assign available_products_count = 0 -%}
+          {%- for product in collection.products -%}
+            {%- if product.available -%}
+              {%- assign available_products_count = available_products_count | plus: 1 -%}
+            {%- endif -%}
+          {%- endfor -%}
+          
+      {%- assign promo_rendered = false -%}
+      {%- assign index = 0 -%}
+          {%- for product in collection.products -%}
+            {%- if product.available -%}
+        {%- assign index = index | plus: 1 -%}
+        {%- render 'snc-plp-product-card', product: product, loading: 'eager' -%}
+        <script type="application/json" data-product-json>
+          {
+            "id": {{ product.id }},
+            "options": {{ product.options | json }},
+            "variants": [
+              {%- for variant in product.variants -%}
+                {
+                  "id": {{ variant.id }},
+                  "options": {{ variant.options | json }},
+                  "image": {% if variant.featured_image %}{{ variant.featured_image | image_url: width: 600 | json }}{% else %}null{% endif %},
+                  "available": {{ variant.available }},
+                  "price": {{ variant.price }},
+                  "compare_at_price": {% if variant.compare_at_price %}{{ variant.compare_at_price }}{% else %}null{% endif %}
+                }{% unless forloop.last %},{% endunless %}
+              {%- endfor -%}
+            ],
+            "images": [
+              {%- for image in product.images -%}
+                {{ image | image_url: width: 600 | json }}{% unless forloop.last %},{% endunless %}
+              {%- endfor -%}
+            ]
+          }
+        </script>
+              {%- if index == 2 and promo_image and promo_rendered == false and has_active_filters == false -%}
+                <div class="snc-plp--promo-wrapper{% if available_products_count <= 2 %} is-single-row{% endif %}" data-promo-image>
+            <img 
+              src="{{ promo_image | image_url: width: 920 }}"
+              alt="{{ promo_image.alt | escape | default: collection.title }}"
+              class="snc-plp--promo-image"
+              loading="lazy"
+            >
+          </div>
+          {%- assign promo_rendered = true -%}
+              {%- endif -%}
+              {%- if index >= 4 -%}
+                {%- break -%}
+              {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+      {%- endif -%}
+
+      {%- if paginate.current_page == 1 -%}
+      <div class="snc-plp--grid-rest" data-products-grid>
+          {%- assign displayed_count = 0 -%}
+          {%- assign skip_count = 0 -%}
+          {%- if promo_image != blank -%}
+            {%- assign skip_count = 4 -%}
+          {%- endif -%}
+          {%- for product in collection.products -%}
+            {%- if product.available -%}
+              {%- assign displayed_count = displayed_count | plus: 1 -%}
+              {%- if displayed_count > skip_count -%}
+          {%- render 'snc-plp-product-card', product: product, loading: 'lazy' -%}
+          <script type="application/json" data-product-json>
+            {
+              "id": {{ product.id }},
+              "options": {{ product.options | json }},
+              "variants": [
+                {%- for variant in product.variants -%}
+                  {
+                    "id": {{ variant.id }},
+                    "options": {{ variant.options | json }},
+                    "image": {% if variant.featured_image %}{{ variant.featured_image | image_url: width: 600 | json }}{% else %}null{% endif %},
+                    "available": {{ variant.available }},
+                    "price": {{ variant.price }},
+                    "compare_at_price": {% if variant.compare_at_price %}{{ variant.compare_at_price }}{% else %}null{% endif %}
+                  }{% unless forloop.last %},{% endunless %}
+                {%- endfor -%}
+            ],
+            "images": [
+              {%- for image in product.images -%}
+                {{ image | image_url: width: 600 | json }}{% unless forloop.last %},{% endunless %}
+              {%- endfor -%}
+              ]
+            }
+          </script>
+              {%- endif -%}
+            {%- endif -%}
+        {%- endfor -%}
+      </div>
+      {%- else -%}
+        {%- comment -%} Para páginas siguientes, todos los productos van al grid rest {%- endcomment -%}
+        <div class="snc-plp--grid-rest" data-products-grid>
+          {%- for product in collection.products -%}
+            {%- if product.available -%}
+              {%- render 'snc-plp-product-card', product: product, loading: 'lazy' -%}
+              <script type="application/json" data-product-json>
+                {
+                  "id": {{ product.id }},
+                  "options": {{ product.options | json }},
+                  "variants": [
+                    {%- for variant in product.variants -%}
+                      {
+                        "id": {{ variant.id }},
+                        "options": {{ variant.options | json }},
+                        "image": {% if variant.featured_image %}{{ variant.featured_image | image_url: width: 600 | json }}{% else %}null{% endif %},
+                        "available": {{ variant.available }},
+                        "price": {{ variant.price }},
+                        "compare_at_price": {% if variant.compare_at_price %}{{ variant.compare_at_price }}{% else %}null{% endif %}
+                      }{% unless forloop.last %},{% endunless %}
+                    {%- endfor -%}
+                  ],
+                  "images": [
+                    {%- for image in product.images -%}
+                      {{ image | image_url: width: 600 | json }}{% unless forloop.last %},{% endunless %}
+                    {%- endfor -%}
+                  ]
+                }
+              </script>
+    {%- endif -%}
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+
+      {%- comment -%} Indicador de carga y datos para scroll infinito {%- endcomment -%}
+      {%- if paginate.pages > paginate.current_page -%}
+        <div 
+          class="snc-plp--load-more"
+          data-infinite-scroll
+          data-collection-url="{{ collection.url }}"
+          data-current-page="{{ paginate.current_page }}"
+          data-total-pages="{{ paginate.pages }}"
+        >
+          <button class="snc-plp--load-more-button" type="button">Cargar Más</button>
+          <div class="snc-plp--loader" style="display: none;">
+            <div class="snc-plp--spinner"></div>
+            <p>Cargando más productos...</p>
+          </div>
+        </div>
+      {%- endif -%}
+    {%- endpaginate -%}
+  {%- endif -%}
+</div>
+
+<script>
+(function() {
+  document.addEventListener('DOMContentLoaded', function() {
+    const section = document.querySelector('[data-section-id="{{ section.id }}"]');
+    if (!section) return;
+
+    // 1. FORMATEADOR DE MONEDA
+    const formatMoney = (cents) => {
+      if (!cents && cents !== 0) return '';
+      const value = cents / 100;
+      return '$ ' + value.toLocaleString('es-MX', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }); 
+    };
+
+    // 2. FUNCIÓN MAESTRA DE ACTUALIZACIÓN DE TARJETA
+    // Esta función actualiza la imagen, el hover, el precio y el descuento
+    function updateCardVariant(card, variant, productData) {
+        if (!variant) return;
+
+        // --- ACTUALIZAR PRECIOS ---
+        const priceContainer = card.querySelector('.snc-plp--product-price-container');
+        let comparePriceEl = card.querySelector('.snc-plp--product-compare-price');
+        const priceEl = card.querySelector('.snc-plp--product-price');
+
+        if (priceEl) {
+            priceEl.textContent = formatMoney(variant.price);
+        }
+
+        const price = variant.price;
+        const compareAtPrice = variant.compare_at_price;
+
+        if (compareAtPrice && compareAtPrice > price) {
+            // Si hay descuento, asegurarnos que exista el elemento tachado
+            if (!comparePriceEl && priceContainer) {
+                comparePriceEl = document.createElement('span');
+                comparePriceEl.className = 'snc-plp--product-compare-price';
+                priceContainer.prepend(comparePriceEl);
+            }
+            if (comparePriceEl) {
+                comparePriceEl.style.display = ''; 
+                comparePriceEl.textContent = formatMoney(compareAtPrice);
+            }
+        } else {
+            // Si no hay descuento, ocultar el elemento tachado si existe
+            if (comparePriceEl) {
+                comparePriceEl.style.display = 'none';
+            }
+        }
+
+        // --- ACTUALIZAR IMÁGENES ---
+        // Imagen Principal
+        const mainImg = card.querySelector('.snc-plp--product-main-image');
+        if (mainImg && variant.image && variant.image !== 'null') {
+            mainImg.src = variant.image;
+            mainImg.removeAttribute('srcset');
+        }
+
+        // Imagen Hover (Siguiente imagen en la galería)
+        const hoverImg = card.querySelector('.snc-plp--product-hover-image');
+        if (hoverImg && productData && productData.images && variant.image) {
+            const currentImgIndex = productData.images.indexOf(variant.image);
+            if (currentImgIndex !== -1 && currentImgIndex + 1 < productData.images.length) {
+                const nextImage = productData.images[currentImgIndex + 1];
+                hoverImg.src = nextImage;
+                hoverImg.removeAttribute('srcset');
+            }
+        }
+    }
+
+    // 3. Lógica inicial al cargar la página
+    function enforceVariantPriceLogic(card) {
+      let productData = null;
+      let scriptData = card.nextElementSibling;
+      if (!scriptData || scriptData.tagName !== 'SCRIPT') {
+         scriptData = card.querySelector('script[data-product-json]');
+      }
+      if (scriptData && scriptData.hasAttribute('data-product-json')) {
+        try { productData = JSON.parse(scriptData.textContent); } catch(e) {}
+      }
+
+      if (!productData || !productData.variants) return;
+
+      const currentVariant = productData.variants.find(v => v.available) || productData.variants[0];
+      
+      // Usar la función maestra para aplicar cambios iniciales
+      updateCardVariant(card, currentVariant, productData);
+    }
+
+    if ('scrollRestoration' in history) {
+      history.scrollRestoration = 'manual';
+    }
+    requestAnimationFrame(() => {
+      const top = section.getBoundingClientRect().top + window.pageYOffset;
+      window.scrollTo(0, top);
+    });
+
+    const filtersPopover = section.querySelector('[data-filters-popover]');
+    const filtersOverlay = section.querySelector('[data-filters-overlay]');
+    const filtersForm = section.querySelector('[data-filters-form]');
+    const clearFiltersBtn = section.querySelector('[data-filters-clear]');
+    const filtersClose = section.querySelector('[data-filters-close]');
+    const baseCollectionUrl = filtersForm ? filtersForm.dataset.collectionUrl : null;
+    const baseSortBy = filtersForm ? filtersForm.dataset.sortBy : null;
+    const filtersCountBadge = section.querySelector('[data-active-filters-count]');
+
+    function updateFiltersCountDisplay() {
+      if (!filtersForm || !filtersCountBadge) return;
+      const activeCheckboxes = filtersForm.querySelectorAll('input[type="checkbox"]:checked').length;
+      const priceInputs = Array.from(filtersForm.querySelectorAll('input[type="number"]'));
+      const hasPriceValue = priceInputs.some(input => input.value && input.value.trim() !== '');
+      const total = activeCheckboxes + (hasPriceValue ? 1 : 0);
+      if (total > 0) {
+        filtersCountBadge.textContent = `(${total})`;
+        filtersCountBadge.classList.remove('is-empty');
+      } else {
+        filtersCountBadge.textContent = '';
+        filtersCountBadge.classList.add('is-empty');
+      }
+    }
+
+    updateFiltersCountDisplay();
+
+    attachProductCardListeners(section);
+    attachFilterSort(section);
+    initWishlist(section);
+    syncSortLabel(section);
+
+    section.querySelectorAll('.snc-plp--product-card').forEach(card => {
+        enforceVariantPriceLogic(card);
+    });
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const hasFiltersInURL = Array.from(urlParams.keys()).some(key => 
+      key.startsWith('filter.') && key !== 'sort_by'
+    );
+    if (hasFiltersInURL && typeof window.filterProducts === 'function') {
+      setTimeout(() => window.filterProducts(), 200);
+    }
+
+    let filtersOpen = false;
+    function openFilters() {
+      if (!filtersPopover) return;
+      filtersPopover.classList.add('is-open');
+      filtersPopover.setAttribute('aria-hidden', 'false');
+      if (filtersOverlay) filtersOverlay.classList.add('is-open');
+      document.body.classList.add('snc-filters-open');
+      filtersOpen = true;
+    }
+
+    function closeFilters() {
+      if (filtersPopover) {
+        filtersPopover.classList.remove('is-open');
+        filtersPopover.setAttribute('aria-hidden', 'true');
+      }
+      if (filtersOverlay) filtersOverlay.classList.remove('is-open');
+      document.body.classList.remove('snc-filters-open');
+      filtersOpen = false;
+    }
+
+    function toggleFilters() {
+      if (filtersOpen) closeFilters();
+      else openFilters();
+    }
+
+    if (filtersOverlay) {
+      filtersOverlay.addEventListener('click', closeFilters);
+    }
+    if (filtersClose) {
+      filtersClose.addEventListener('click', function(e) {
+        e.preventDefault();
+        closeFilters();
+      });
+    }
+
+    document.addEventListener('keydown', function(ev) {
+      if (ev.key === 'Escape') closeFilters();
+    });
+
+    if (clearFiltersBtn && baseCollectionUrl) {
+      clearFiltersBtn.addEventListener('click', function() {
+        const allCheckboxes = filtersForm.querySelectorAll('input[type="checkbox"]');
+        allCheckboxes.forEach(cb => cb.checked = false);
+        const priceInputs = filtersForm.querySelectorAll('input[type="number"]');
+        priceInputs.forEach(input => input.value = '');
+        updateFiltersCountDisplay();
+        if (typeof window.filterProducts === 'function') {
+          window.filterProducts();
+        } else {
+          const url = new URL(baseCollectionUrl, window.location.origin);
+          if (baseSortBy) url.searchParams.set('sort_by', baseSortBy);
+          window.location.href = url.toString();
+        }
+      });
+    }
+
+    let filterAnimationFrame = null;
+    window.filterProducts = function() {
+      if (filterAnimationFrame) {
+        cancelAnimationFrame(filterAnimationFrame);
+      }
+      
+      filterAnimationFrame = requestAnimationFrame(() => {
+        const allProductCards = section.querySelectorAll('.snc-plp--product-card');
+        if (allProductCards.length === 0) return;
+
+        const allCheckboxes = filtersForm.querySelectorAll('input[type="checkbox"]:checked');
+        const priceInputs = filtersForm.querySelectorAll('input[type="number"]');
+
+        const activeFilters = {};
+        for (let i = 0; i < allCheckboxes.length; i++) {
+          const cb = allCheckboxes[i];
+          const name = cb.name;
+          if (!activeFilters[name]) {
+            activeFilters[name] = [];
+          }
+          activeFilters[name].push(cb.value);
+        }
+
+        let minPrice = null;
+        let maxPrice = null;
+        for (let i = 0; i < priceInputs.length; i++) {
+          const input = priceInputs[i];
+          if (input.name && input.name.includes('price')) {
+            if (input.name.includes('gte') && input.value) {
+              minPrice = parseInt(input.value) * 100;
+            } else if (input.name.includes('lte') && input.value) {
+              maxPrice = parseInt(input.value) * 100;
+            }
+          }
+        }
+
+        let visibleCount = 0;
+        const cardsLength = allProductCards.length;
+        for (let i = 0; i < cardsLength; i++) {
+          const card = allProductCards[i];
+          const isAvailable = card.dataset.productAvailable === 'true';
+          if (!isAvailable) {
+            card.style.display = 'none';
+            continue;
+          }
+
+          let shouldShow = true;
+
+          if (shouldShow) {
+            const filterNames = Object.keys(activeFilters);
+            for (let j = 0; j < filterNames.length; j++) {
+              const filterName = filterNames[j];
+              const filterValues = activeFilters[filterName];
+              if (filterValues.length === 0) continue;
+              
+              if (filterName.includes('filter.v.option')) {
+                const optionName = filterName.split('.').pop();
+                let productValues = [];
+                
+                if (optionName === 'talla' || optionName === 'size' || optionName === 'tamaño') {
+                  const sizesStr = card.dataset.productSizes;
+                  if (sizesStr) productValues = sizesStr.split(',');
+                } else if (optionName === 'color' || optionName === 'colour') {
+                  const colorsStr = card.dataset.productColors;
+                  if (colorsStr) productValues = colorsStr.split(',');
+                } else {
+                  const optionData = card.dataset['productOption' + optionName.charAt(0).toUpperCase() + optionName.slice(1)];
+                  if (optionData) productValues = optionData.split(',');
+                }
+                
+                let hasMatch = false;
+                for (let k = 0; k < filterValues.length; k++) {
+                  const filterValue = filterValues[k].trim().toLowerCase();
+                  for (let m = 0; m < productValues.length; m++) {
+                    if (productValues[m].trim().toLowerCase() === filterValue) {
+                      hasMatch = true;
+                      break;
+                    }
+                  }
+                  if (hasMatch) break;
+                }
+                if (!hasMatch) {
+                  shouldShow = false;
+                  break;
+                }
+              }
+              else if (filterName.includes('filter.p.tag')) {
+                const productTagsStr = card.dataset.productTags;
+                if (productTagsStr) {
+                  const productTags = productTagsStr.split(',').map(t => t.trim().toLowerCase());
+                  let hasMatch = false;
+                  for (let k = 0; k < filterValues.length; k++) {
+                    if (productTags.indexOf(filterValues[k].toLowerCase()) !== -1) {
+                      hasMatch = true;
+                      break;
+                    }
+                  }
+                  if (!hasMatch) {
+                    shouldShow = false;
+                    break;
+                  }
+                } else {
+                  shouldShow = false;
+                  break;
+                }
+              }
+            }
+          }
+
+          if (shouldShow && (minPrice !== null || maxPrice !== null)) {
+            const productPrice = parseInt(card.dataset.productPrice) || 0;
+            if ((minPrice !== null && productPrice < minPrice) || (maxPrice !== null && productPrice > maxPrice)) {
+              shouldShow = false;
+            }
+          }
+
+          if (shouldShow) {
+            card.dataset.shouldShow = 'true';
+            visibleCount++;
+          } else {
+            card.dataset.shouldShow = 'false';
+          }
+        }
+        
+        updateFiltersCountDisplay();
+
+        const heroGrid = section.querySelector('[data-hero-grid]');
+        const productsGrid = section.querySelector('[data-products-grid]');
+        const promoWrapper = section.querySelector('[data-promo-image]');
+        
+        const hasActiveFilters = allCheckboxes.length > 0 || (minPrice !== null || maxPrice !== null);
+        
+        const allHeroCards = heroGrid ? Array.from(heroGrid.querySelectorAll('.snc-plp--product-card')) : [];
+        const allRestCards = productsGrid ? Array.from(productsGrid.querySelectorAll('.snc-plp--product-card')) : [];
+        const allCards = [...allHeroCards, ...allRestCards];
+        
+        const visibleCards = allCards.filter(card => card.dataset.shouldShow === 'true');
+        
+        if (hasActiveFilters) {
+          if (heroGrid) heroGrid.style.display = 'none';
+          if (promoWrapper) promoWrapper.style.display = 'none';
+          
+          if (productsGrid) {
+            productsGrid.style.display = '';
+            visibleCards.forEach(card => {
+              card.style.display = '';
+              if (card.parentNode !== productsGrid) {
+                productsGrid.appendChild(card);
+              }
+            });
+            allCards.forEach(card => {
+              if (card.dataset.shouldShow !== 'true') {
+                card.style.display = 'none';
+              }
+            });
+          }
+        } else {
+          if (heroGrid) {
+            heroGrid.style.display = '';
+            if (promoWrapper) promoWrapper.style.display = '';
+            
+            const heroCards = visibleCards.slice(0, 4);
+            const restCards = visibleCards.slice(4);
+            
+            if (heroGrid) {
+              heroCards.forEach(card => {
+                card.style.display = '';
+                if (card.parentNode !== heroGrid) {
+                  if (promoWrapper && promoWrapper.parentNode === heroGrid) {
+                    heroGrid.insertBefore(card, promoWrapper);
+                  } else {
+                    heroGrid.appendChild(card);
+                  }
+                }
+              });
+            }
+            
+            if (productsGrid) {
+              restCards.forEach(card => {
+                card.style.display = '';
+                if (card.parentNode !== productsGrid) {
+                  productsGrid.appendChild(card);
+                }
+              });
+              productsGrid.style.display = restCards.length > 0 ? '' : 'none';
+            }
+          } else {
+            if (productsGrid) {
+              productsGrid.style.display = '';
+              visibleCards.forEach(card => {
+                card.style.display = '';
+                if (card.parentNode !== productsGrid) {
+                  productsGrid.appendChild(card);
+                }
+              });
+            }
+          }
+          
+          allCards.forEach(card => {
+            if (card.dataset.shouldShow !== 'true') {
+              card.style.display = 'none';
+            }
+          });
+        }
+
+        let noProductsMsg = section.querySelector('.snc-plp--no-products');
+        if (visibleCount === 0) {
+          if (!noProductsMsg) {
+            noProductsMsg = document.createElement('div');
+            noProductsMsg.className = 'snc-plp--no-products';
+            noProductsMsg.innerHTML = '<p>No se encontraron productos con los filtros seleccionados.</p>';
+            if (productsGrid) {
+              productsGrid.parentNode.insertBefore(noProductsMsg, productsGrid);
+            } else if (heroGrid) {
+              heroGrid.parentNode.insertBefore(noProductsMsg, heroGrid);
+            }
+          }
+          noProductsMsg.style.display = 'block';
+        } else if (noProductsMsg) {
+          noProductsMsg.style.display = 'none';
+        }
+      });
+    };
+
+      function initFilters(section) {
+        if (!filtersForm) return;
+
+        const filterInputs = filtersForm.querySelectorAll('input[type="checkbox"], input[type="number"]');
+        const applyButton = filtersForm.querySelector('button[type="submit"]');
+        const baseCollectionUrl = filtersForm.dataset.collectionUrl;
+        let filterDebounceTimeout = null;
+        let isLoadingFilters = false;
+        
+        function buildFilterUrl() {
+          const url = new URL(baseCollectionUrl, window.location.origin);
+          const formData = new FormData(filtersForm);
+          for (const [key, value] of formData.entries()) {
+            if (!key || value === '') continue;
+            if (key.startsWith('filter.')) {
+              url.searchParams.append(key, value);
+            } else {
+              url.searchParams.set(key, value);
+            }
+          }
+          const sortBy = filtersForm.dataset.sortBy;
+          if (sortBy) {
+            url.searchParams.set('sort_by', sortBy);
+          }
+          return url.toString();
+        }
+
+        async function loadFilteredProducts() {
+          if (isLoadingFilters) return;
+          isLoadingFilters = true;
+          const heroGrid = section.querySelector('[data-hero-grid]');
+          const productsGrid = section.querySelector('[data-products-grid]');
+          const promoWrapper = section.querySelector('[data-promo-image]');
+          
+          if (productsGrid) {
+            productsGrid.style.opacity = '0.5';
+            productsGrid.style.pointerEvents = 'none';
+          }
+          
+          try {
+            const filterUrl = buildFilterUrl();
+            const response = await fetch(filterUrl);
+            if (!response.ok) throw new Error('Error al cargar productos filtrados');
+            
+            const html = await response.text();
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            
+            const sectionId = section.getAttribute('data-section-id') || section.dataset.sectionId;
+            const newSection = doc.querySelector(`[data-section-id="${sectionId}"]`);
+            if (!newSection) throw new Error('No se encontró la sección en la respuesta');
+            
+            const newHeroGrid = newSection.querySelector('[data-hero-grid]');
+            const newProductsGrid = newSection.querySelector('[data-products-grid]');
+            const newPromoWrapper = newSection.querySelector('[data-promo-image]');
+            const newLoadMore = newSection.querySelector('[data-infinite-scroll]');
+            
+            if (heroGrid) {
+              if (newHeroGrid && newHeroGrid.innerHTML.trim()) {
+                heroGrid.innerHTML = newHeroGrid.innerHTML;
+                heroGrid.style.display = '';
+              } else {
+                heroGrid.innerHTML = '';
+                heroGrid.style.display = 'none';
+              }
+            }
+            
+            if (productsGrid) {
+              if (newProductsGrid && newProductsGrid.innerHTML.trim()) {
+                productsGrid.innerHTML = newProductsGrid.innerHTML;
+                productsGrid.style.display = '';
+              } else {
+                productsGrid.innerHTML = '';
+                productsGrid.style.display = 'none';
+              }
+            }
+            
+            const loadMoreEl = section.querySelector('[data-infinite-scroll]');
+            if (loadMoreEl && newLoadMore) {
+              loadMoreEl.dataset.currentPage = newLoadMore.dataset.currentPage || '1';
+              loadMoreEl.dataset.totalPages = newLoadMore.dataset.totalPages || '1';
+              loadMoreEl.dataset.collectionUrl = newLoadMore.dataset.collectionUrl || baseCollectionUrl;
+              
+              const btn = loadMoreEl.querySelector('.snc-plp--load-more-button');
+              if (parseInt(loadMoreEl.dataset.currentPage) >= parseInt(loadMoreEl.dataset.totalPages)) {
+                loadMoreEl.style.display = 'none';
+              } else {
+                loadMoreEl.style.display = 'block';
+                if (btn) btn.style.display = '';
+              }
+            }
+            
+            if (promoWrapper) {
+              if (newPromoWrapper) {
+                promoWrapper.style.display = '';
+              } else {
+                promoWrapper.style.display = 'none';
+              }
+            }
+            
+            if (typeof attachProductCardListeners === 'function') {
+              attachProductCardListeners(section);
+            }
+            if (typeof initWishlist === 'function') {
+              initWishlist(section);
+            }
+
+            // Aplicar corrección de precios en productos filtrados
+            section.querySelectorAll('.snc-plp--product-card').forEach(card => {
+                enforceVariantPriceLogic(card);
+            });
+            
+            if (typeof initLoadMore === 'function') {
+              initLoadMore(section);
+            }
+            
+            window.history.pushState({}, '', filterUrl);
+            
+          } catch (error) {
+            console.error('Error al cargar productos filtrados:', error);
+          } finally {
+            isLoadingFilters = false;
+            if (productsGrid) {
+              productsGrid.style.opacity = '1';
+              productsGrid.style.pointerEvents = '';
+            }
+          }
+        }
+
+        function applyFilters() {
+          updateFiltersCountDisplay();
+          if (typeof window.filterProducts === 'function') {
+            window.filterProducts();
+          }
+          if (filterDebounceTimeout) {
+            clearTimeout(filterDebounceTimeout);
+          }
+          filterDebounceTimeout = setTimeout(() => {
+            loadFilteredProducts();
+            filterDebounceTimeout = null;
+          }, 100);
+        }
+
+        filterInputs.forEach(input => {
+          input.addEventListener('change', function() {
+            applyFilters();
+          });
+        });
+
+        if (applyButton) {
+          filtersForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (filterDebounceTimeout) {
+              clearTimeout(filterDebounceTimeout);
+            }
+            updateFiltersCountDisplay();
+            if (typeof window.filterProducts === 'function') {
+              window.filterProducts();
+            }
+            loadFilteredProducts();
+          });
+        }
+
+      filterInputs.forEach(input => {
+        if (input.type === 'checkbox' && input.checked) {
+          input.closest('.snc-plp--filter-option')?.classList.add('is-active');
+        }
+        input.addEventListener('change', function() {
+          const option = this.closest('.snc-plp--filter-option');
+          if (option) {
+            if (this.checked || this.value) {
+              option.classList.add('is-active');
+            } else {
+              option.classList.remove('is-active');
+            }
+          }
+        });
+      });
+    }
+
+    initFilters(section);
+
+    function updateCartCount() {
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', '/cart.js', true);
+      xhr.setRequestHeader('Accept', 'application/json');
+      xhr.onload = function() {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            const cartData = JSON.parse(xhr.responseText);
+            const itemCount = cartData.item_count;
+            const cartButtons = document.querySelectorAll('.custom-header--cart-button, .custom-header--icon-button[aria-label*="carrito"], .custom-header--icon-button[aria-label*="Carrito"]');
+            cartButtons.forEach(function(btn) {
+              let countEl = btn.querySelector('.custom-header--cart-count');
+              if (itemCount > 0) {
+                if (!countEl) {
+                  countEl = document.createElement('span');
+                  countEl.className = 'custom-header--cart-count';
+                  countEl.style.cssText = 'position:absolute;top:-5px;right:-5px;background:#2A4432;color:white;border-radius:50%;width:18px;height:18px;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:bold;';
+                  btn.style.position = 'relative';
+                  btn.appendChild(countEl);
+                }
+                countEl.textContent = itemCount;
+                countEl.style.display = 'flex';
+                countEl.classList.remove('is-bumping');
+                void countEl.offsetWidth;
+                countEl.classList.add('is-bumping');
+              } else if (countEl) {
+                countEl.style.display = 'none';
+              }
+            });
+            document.querySelectorAll('.custom-header--cart-count').forEach(function(countEl) {
+              if (itemCount > 0) {
+                countEl.textContent = itemCount;
+                countEl.style.display = 'flex';
+                countEl.classList.remove('is-bumping');
+                void countEl.offsetWidth;
+                countEl.classList.add('is-bumping');
+              } else {
+                countEl.style.display = 'none';
+              }
+            });
+            if (typeof window.updateSideCart === 'function') {
+              window.updateSideCart();
+            }
+          } catch(e) {}
+        }
+      };
+      xhr.send();
+    }
+
+    function attachProductCardListeners(section) {
+      const productCards = section.querySelectorAll('.snc-plp--product-card');
+      const checkSVG = `<svg class="snc-plp--check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+      
+      section.querySelectorAll('.snc-plp--add-container').forEach(function(container) {
+        container.addEventListener('click', function(e) {
+          e.preventDefault();
+        }, { capture: false });
+      });
+      
+      function getColorHex(name) {
+        if (!name) return '#CCCCCC';
+        name = name.toLowerCase();
+        if (name.includes('negro') || name.includes('black')) return '#000000';
+        if (name.includes('blanco') || name.includes('white')) return '#FFFFFF';
+        if (name.includes('rojo') || name.includes('red')) return '#DB0A0A';
+        if (name.includes('verde') || name.includes('green')) return '#20451B';
+        if (name.includes('azul') || name.includes('blue')) return '#2DB1D9';
+        if (name.includes('beige') || name.includes('nude')) return '#F5F5DC';
+        if (name.includes('café') || name.includes('cafe') || name.includes('brown')) return '#8B4513';
+        if (name.includes('gris') || name.includes('gray')) return '#808080';
+        if (name.includes('morado') || name.includes('purple')) return '#800080';
+        if (name.includes('naranja') || name.includes('orange')) return '#FF8C00';
+        if (name.includes('rosa') || name.includes('pink')) return '#F192F4';
+        if (name.includes('amarillo') || name.includes('yellow')) return '#E9E70F';
+        if (name.includes('olivo')) return '#829F7C';
+        if (name.includes('miel')) return '#EB7C1D';
+        if (name.includes('plateado') || name.includes('silver')) return '#9E9A9A';
+        return '#CCCCCC';
+      }
+
+      function showAddedFeedback(card) {
+        try {
+          const button = card.querySelector('.snc-plp--add-button');
+          const sizesInline = card.querySelector('.snc-plp--sizes-inline');
+          const addContainer = card.querySelector('.snc-plp--add-container');
+          
+          if (sizesInline) {
+            sizesInline.style.maxWidth = '0';
+            sizesInline.style.padding = '0';
+            sizesInline.style.opacity = '0';
+          }
+          if (addContainer) {
+            addContainer.classList.remove('is-open');
+          }
+          
+          if (button) {
+            const plusIcon = button.querySelector('.snc-plp--plus-icon');
+            if (plusIcon) {
+              plusIcon.style.display = 'none';
+            }
+            button.insertAdjacentHTML('beforeend', checkSVG);
+            button.style.backgroundColor = '#2A4432';
+          }
+          
+          if (addContainer) {
+            addContainer.classList.add('is-success');
+          }
+          
+          setTimeout(() => {
+            try {
+              if (button) {
+                const checkIcon = button.querySelector('.snc-plp--check-icon');
+                if (checkIcon) checkIcon.remove();
+                const plusIcon = button.querySelector('.snc-plp--plus-icon');
+                if (plusIcon) plusIcon.style.display = '';
+                button.style.backgroundColor = '';
+              }
+              if (sizesInline) {
+                sizesInline.style.maxWidth = '';
+                sizesInline.style.padding = '';
+                sizesInline.style.opacity = '';
+              }
+              if (addContainer) {
+                addContainer.classList.remove('is-success');
+                addContainer.classList.remove('is-open');
+              }
+            } catch (e) {}
+          }, 2000);
+          
+        } catch (error) {}
+      }
+
+      function updateCartIndicators() {
+        if (typeof updateCartCount === 'function') {
+          updateCartCount();
+        } else if (typeof window.updateSideCart === 'function') {
+          window.updateSideCart();
+        }
+      }
+      
+      function addToCart(variantId, card, buttonEl) {
+        if (!variantId || variantId === 'null' || variantId === 'undefined') {
+          return;
+        }
+        
+        const numericVariantId = parseInt(variantId, 10);
+        if (isNaN(numericVariantId)) {
+          return;
+        }
+        
+        if (buttonEl) {
+          buttonEl.disabled = true;
+          buttonEl.style.opacity = '0.5';
+        }
+        
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/cart/add.js', true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.setRequestHeader('Accept', 'application/json');
+        
+        xhr.onload = function() {
+          showAddedFeedback(card);
+          setTimeout(function() {
+            updateCartIndicators();
+          }, 300);
+          
+          if (buttonEl) {
+            buttonEl.disabled = false;
+            buttonEl.style.opacity = '';
+          }
+        };
+        
+        xhr.onerror = function() {
+          showAddedFeedback(card);
+          if (buttonEl) {
+            buttonEl.disabled = false;
+            buttonEl.style.opacity = '';
+          }
+        };
+        
+        xhr.send(JSON.stringify({ items: [{ id: numericVariantId, quantity: 1 }] }));
+      }
+      
+      productCards.forEach(function(card) {
+        const addButton = card.querySelector('.snc-plp--add-button');
+        const addContainer = card.querySelector('.snc-plp--add-container');
+        const sizesInline = card.querySelector('.snc-plp--sizes-inline');
+        
+        if (!sizesInline) return;
+        
+        const hasColors = sizesInline.dataset.hasColors === 'true';
+        const hasSizes = sizesInline.dataset.hasSizes === 'true';
+        
+        let productData = null;
+        // Check next sibling
+        if (card.nextElementSibling && card.nextElementSibling.tagName === 'SCRIPT' && card.nextElementSibling.hasAttribute('data-product-json')) {
+           try { productData = JSON.parse(card.nextElementSibling.textContent); } catch(e){}
+        }
+        // Fallback check inside card (sometimes dynamic insertion puts it inside)
+        if (!productData) {
+            const innerScript = card.querySelector('script[data-product-json]');
+            if (innerScript) {
+                try { productData = JSON.parse(innerScript.textContent); } catch(e){}
+            }
+        }
+
+        if (!productData || !productData.variants || productData.variants.length === 0) {
+          const existingOptions = sizesInline.querySelectorAll('.snc-plp--size-option, .snc-plp--color-option');
+          if (existingOptions.length === 0) {
+            sizesInline.innerHTML = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+            if (addButton) {
+              addButton.disabled = true;
+              addButton.style.opacity = '0.4';
+              addButton.style.cursor = 'not-allowed';
+            }
+          }
+          if (existingOptions.length === 0) return;
+        }
+
+        let colorIndex = -1;
+        let sizeIndex = -1;
+        if (productData && productData.options) {
+          const options = productData.options.map(o => o.toLowerCase());
+          colorIndex = options.findIndex(o => /color|colour|colores|cor|couleur|tono|diseño|modelo|material|acabado/i.test(o));
+          sizeIndex = options.findIndex(o => /talla|size|tamaño|pointure|numero|número|num|medida|cm/i.test(o));
+        }
+        
+        function showColors() {
+          const colorBtns = sizesInline.querySelectorAll('.snc-plp--color-option');
+          const sizeBtns = sizesInline.querySelectorAll('.snc-plp--size-option[data-type="size"]');
+          const oosMsg = sizesInline.querySelector('span[style*="color: #999"]');
+          if (oosMsg) oosMsg.remove();
+          colorBtns.forEach(b => b.style.display = '');
+          sizeBtns.forEach(b => b.remove());
+        }
+        
+        function renderColors() {
+          const colorMap = new Map();
+          
+          if (colorIndex > -1 && productData.variants && productData.variants.length > 0) {
+            productData.variants.forEach(v => {
+              const colorName = v.options[colorIndex];
+              if (colorName) {
+                if (!colorMap.has(colorName)) {
+                  colorMap.set(colorName, { name: colorName, image: v.image, variantId: v.id, available: v.available });
+                } else {
+                  const current = colorMap.get(colorName);
+                  if (v.available) current.available = true;
+                  if (v.available && v.image) current.image = v.image;
+                  if (!current.image && v.image) current.image = v.image;
+                }
+              }
+            });
+          }
+          
+          const colors = Array.from(colorMap.values());
+          const hasAvailableVariants = productData.variants && productData.variants.some(v => v.available);
+          const hasNoColors = colors.length === 0;
+
+          let html = '';
+          
+          if (hasNoColors && !hasAvailableVariants) {
+            html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+          } else if (hasNoColors && hasAvailableVariants) {
+            html = '';
+          } else {
+            colors.forEach(c => {
+              let backgroundStyle = '';
+              const parts = c.name.split(/\s*(?:-|\/| y )\s*/i).filter(p => p && p.trim());
+              if (parts.length >= 2) {
+                 const c1 = getColorHex(parts[0]);
+                 const c2 = getColorHex(parts[1]);
+                 if (c1 !== '#CCCCCC' && c2 !== '#CCCCCC') {
+                   backgroundStyle = `background: linear-gradient(90deg, ${c1} 0 50%, ${c2} 50% 100%);`;
+                 } else {
+                   backgroundStyle = `background-color: ${getColorHex(c.name)};`;
+                 }
+              } else {
+                 backgroundStyle = `background-color: ${getColorHex(c.name)};`;
+              }
+
+              const oosStyle = !c.available ? 'opacity: 0.4; position: relative; cursor: not-allowed;' : '';
+              const oosOverlay = !c.available ? '<div style="position:absolute;top:0;left:0;width:100%;height:100%;background:linear-gradient(to top right, transparent 45%, #555 45%, #555 55%, transparent 55%);"></div>' : '';
+
+              html += `<button class="snc-plp--size-option snc-plp--color-option" 
+                      data-type="color"
+                      data-value="${c.name.replace(/"/g, '&quot;')}"
+                      data-image="${c.image || ''}"
+                      data-available="${c.available}"
+                      title="${c.name}${!c.available ? ' (Agotado)' : ''}"
+                      ${!c.available ? 'disabled' : ''}
+                      style="width: 24px; height: 24px; min-width: 24px; padding: 0; border-radius: 50%; ${backgroundStyle} border: 1px solid #e5e5e5; margin: 0 4px; ${oosStyle}">
+                      ${oosOverlay}
+              </button>`;
+            });
+          }
+          
+          if (sizesInline) {
+            sizesInline.innerHTML = html;
+            
+            sizesInline.querySelectorAll('[data-type="color"]').forEach(btn => {
+              btn.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                if (btn.disabled || btn.dataset.available === 'false') {
+                  return;
+                }
+                
+                const color = btn.dataset.value;
+                const image = btn.dataset.image;
+
+                // Buscar la variante correspondiente a este color
+                const variantForColor = productData.variants.find(v => v.options[colorIndex] === color && v.available) || productData.variants.find(v => v.options[colorIndex] === color);
+
+                if (variantForColor) {
+                    // Usar la función maestra para actualizar imagen, hover, precio y descuento
+                    updateCardVariant(card, variantForColor, productData);
+                }
+                
+                if (sizeIndex > -1) {
+                  renderSizes(color);
+                } else {
+                  if (variantForColor && variantForColor.available) {
+                      addToCart(variantForColor.id, card, btn);
+                  }
+                }
+              };
+            });
+          }
+        }
+
+        function renderSizes(selectedColor) {
+          const oldSizes = sizesInline.querySelectorAll('.snc-plp--size-option[data-type="size"]');
+          const oosMsg = sizesInline.querySelector('span[style*="color: #999"]');
+          oldSizes.forEach(b => b.remove());
+          if (oosMsg) oosMsg.remove();
+          
+          const colorBtns = sizesInline.querySelectorAll('.snc-plp--color-option');
+          colorBtns.forEach(b => b.style.display = 'none');
+          
+          const sizeMap = new Map();
+          
+          if (productData && productData.variants) {
+            productData.variants
+              .filter(v => {
+                if (colorIndex < 0) return true;
+                const vColor = v.options[colorIndex];
+                return vColor === selectedColor;
+              })
+              .forEach(v => {
+                const sizeValue = sizeIndex >= 0 ? v.options[sizeIndex] : null;
+                if (sizeValue) {
+                  if (!sizeMap.has(sizeValue)) {
+                    sizeMap.set(sizeValue, { size: sizeValue, id: v.id, available: v.available });
+                  } else {
+                    const current = sizeMap.get(sizeValue);
+                    if (v.available) {
+                      current.id = v.id;
+                      current.available = true;
+                    }
+                  }
+                }
+              });
+          }
+          
+          const sizes = Array.from(sizeMap.values());
+          const hasAvailableSizes = sizes.some(s => s.available);
+          
+          let html = '';
+          
+          if (sizes.length === 0) {
+            html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+          } else if (!hasAvailableSizes) {
+            html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+            sizes.forEach(s => {
+              html += `<button class="snc-plp--size-option" data-type="size" data-variant-id="${s.id}" data-available="${s.available}" disabled style="opacity: 0.4; cursor: not-allowed;">${s.size}</button>`;
+            });
+          } else {
+            sizes.forEach(s => {
+              const disabledStyle = !s.available ? 'opacity: 0.4; cursor: not-allowed;' : '';
+              html += `<button class="snc-plp--size-option" data-type="size" data-variant-id="${s.id}" data-available="${s.available}" ${!s.available ? 'disabled' : ''} style="${disabledStyle}">${s.size}</button>`;
+            });
+          }
+          
+          if (sizesInline && html) {
+            sizesInline.insertAdjacentHTML('beforeend', html);
+            
+            sizesInline.querySelectorAll('.snc-plp--size-option[data-type="size"]').forEach(btn => {
+              btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                if (this.disabled || this.dataset.available === 'false') {
+                  return;
+                }
+                
+                if (!this.hasAttribute('disabled')) {
+                  addToCart(this.dataset.variantId, card, this);
+                }
+              });
+            });
+          }
+        }
+
+        const existingColorButtons = sizesInline.querySelectorAll('.snc-plp--color-option');
+        const existingSizeButtons = sizesInline.querySelectorAll('.snc-plp--size-option[data-type="size"]');
+        
+        if (hasColors && existingColorButtons.length > 0) {
+          existingColorButtons.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              
+              if (this.disabled || this.dataset.available === 'false') return;
+              
+                const colorValue = this.dataset.colorValue;
+                
+                // Buscar la variante correspondiente a este color
+                let variantForColor = null;
+                if (productData && colorIndex > -1) {
+                    variantForColor = productData.variants.find(v => v.options[colorIndex] === colorValue && v.available) || productData.variants.find(v => v.options[colorIndex] === colorValue);
+                }
+
+                if (variantForColor) {
+                    // Usar la función maestra para actualizar todo
+                    updateCardVariant(card, variantForColor, productData);
+                }
+              
+              if (hasSizes && productData && sizeIndex > -1 && colorIndex > -1) {
+                renderSizes(colorValue);
+              } else {
+                // Si no hay tallas, agregar directamente la variante
+                if (variantForColor && variantForColor.available) {
+                    addToCart(variantForColor.id, card, this);
+                }
+              }
+            });
+          });
+          
+          if (hasSizes && addContainer) {
+            addContainer.addEventListener('mouseleave', () => {
+              setTimeout(() => {
+                if (!addContainer.matches(':hover')) {
+                  showColors();
+                }
+              }, 300);
+            });
+          }
+        } else if (hasColors) {
+          if (productData && colorIndex > -1) {
+            renderColors();
+          }
+
+        } else if (hasSizes && existingSizeButtons.length > 0) {
+          existingSizeButtons.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              
+              if (this.disabled || this.dataset.available === 'false') return;
+              
+              const variantId = this.dataset.variantId;
+              if (variantId) {
+                addToCart(variantId, card, this);
+              }
+            });
+          });
+        } else if (sizeIndex > -1) {
+          const sizeMap = new Map();
+          
+          productData.variants.forEach(v => {
+            const sizeValue = v.options[sizeIndex];
+            if (sizeValue) {
+              if (!sizeMap.has(sizeValue)) {
+                sizeMap.set(sizeValue, { size: sizeValue, id: v.id, available: v.available });
+              } else {
+                const current = sizeMap.get(sizeValue);
+                if (v.available) {
+                  current.id = v.id;
+                  current.available = true;
+                }
+              }
+            }
+          });
+          
+          const sizes = Array.from(sizeMap.values());
+          const hasAvailableSizes = sizes.some(s => s.available);
+          
+          let html = '';
+          
+          if (sizes.length === 0) {
+            html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+          } else if (!hasAvailableSizes) {
+            html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+            sizes.forEach(s => {
+              html += `<button class="snc-plp--size-option" data-variant-id="${s.id}" disabled style="opacity: 0.4; cursor: not-allowed;">${s.size}</button>`;
+            });
+          } else {
+            sizes.forEach(s => {
+              const disabledStyle = !s.available ? 'opacity: 0.4; cursor: not-allowed;' : '';
+              html += `<button class="snc-plp--size-option" data-variant-id="${s.id}" data-available="${s.available}" ${!s.available ? 'disabled' : ''} style="${disabledStyle}">${s.size}</button>`;
+            });
+          }
+          
+          if (sizesInline) {
+            sizesInline.innerHTML = html;
+            sizesInline.querySelectorAll('.snc-plp--size-option').forEach(btn => {
+              btn.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                if (btn.disabled || btn.dataset.available === 'false') {
+                  return;
+                }
+                
+                if (!btn.hasAttribute('disabled')) {
+                  addToCart(btn.dataset.variantId, card, btn);
+                }
+              };
+            });
+          }
+        } else {
+          card.classList.add('snc-plp--single-variant');
+          
+          const hasAvailableVariants = productData.variants && productData.variants.some(v => v.available);
+          
+          if (productData.variants && productData.variants.length > 0 && !hasAvailableVariants && sizesInline) {
+            let html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+            productData.variants.forEach((v, idx) => {
+              const label = v.title || `Variante ${idx + 1}`;
+              html += `<button class="snc-plp--size-option" data-variant-id="${v.id}" disabled style="opacity: 0.4; cursor: not-allowed;">${label}</button>`;
+            });
+            sizesInline.innerHTML = html;
+            if (addButton) {
+              addButton.disabled = true;
+              addButton.style.opacity = '0.4';
+              addButton.style.cursor = 'not-allowed';
+            }
+          } else if (addButton) {
+            if (!hasAvailableVariants && sizesInline) {
+              sizesInline.innerHTML = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+              addButton.disabled = true;
+              addButton.style.opacity = '0.4';
+              addButton.style.cursor = 'not-allowed';
+            } else {
+              addButton.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const v = productData.variants.find(v => v.available);
+                if (v) addToCart(v.id, card, addButton);
+              };
+            }
+          }
+        }
+
+        if (addContainer && sizesInline) {
+          addContainer.addEventListener('mouseenter', function() {
+            if (sizesInline.innerHTML.trim() === '') {
+              if (colorIndex > -1) {
+                renderColors();
+              } else if (sizeIndex > -1) {
+              } else {
+                const hasAvailableVariants = productData.variants && productData.variants.some(v => v.available);
+                if (!hasAvailableVariants && productData.variants && productData.variants.length > 0) {
+                  let html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+                  productData.variants.forEach((v, idx) => {
+                    const label = v.title || `Variante ${idx + 1}`;
+                    html += `<button class="snc-plp--size-option" data-variant-id="${v.id}" disabled style="opacity: 0.4; cursor: not-allowed;">${label}</button>`;
+                  });
+                  sizesInline.innerHTML = html;
+                }
+              }
+            }
+          });
+        }
+
+        if (addButton && (colorIndex > -1 || sizeIndex > -1)) {
+          addButton.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (addContainer && sizesInline) {
+              const nowOpen = !addContainer.classList.contains('is-open');
+              addContainer.classList.toggle('is-open', nowOpen);
+              if (nowOpen) {
+                const isMobile = window.matchMedia('(max-width: 767px)').matches;
+                sizesInline.style.maxWidth = isMobile ? 'calc(100% - 50px)' : '400px';
+                sizesInline.style.padding = isMobile ? '0 6px 0 12px' : '0 8px 0 16px';
+                sizesInline.style.opacity = '1';
+                if (colorIndex > -1) {
+                  renderColors();
+                } else if (sizeIndex > -1) {
+                  const sizeMap = new Map();
+                  productData.variants.forEach(v => {
+                    const sizeValue = v.options[sizeIndex];
+                    if (sizeValue) {
+                      if (!sizeMap.has(sizeValue)) {
+                        sizeMap.set(sizeValue, { size: sizeValue, id: v.id, available: v.available });
+                      } else {
+                        const current = sizeMap.get(sizeValue);
+                        if (v.available) {
+                          current.id = v.id;
+                          current.available = true;
+                        }
+                      }
+                    }
+                  });
+                  const sizes = Array.from(sizeMap.values());
+                  const hasAvailableSizes = sizes.some(s => s.available);
+                  let html = '';
+                  if (sizes.length === 0) {
+                    html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+                  } else if (!hasAvailableSizes) {
+                    html = '<span style="color: #999; font-size: 14px; padding: 8px;">Agotado</span>';
+                    sizes.forEach(s => {
+                      html += `<button class="snc-plp--size-option" data-variant-id="${s.id}" disabled style="opacity: 0.4; cursor: not-allowed;">${s.size}</button>`;
+                    });
+                  } else {
+                    sizes.forEach(s => {
+                      const disabledStyle = !s.available ? 'opacity: 0.4; cursor: not-allowed;' : '';
+                      html += `<button class="snc-plp--size-option" data-variant-id="${s.id}" data-available="${s.available}" ${!s.available ? 'disabled' : ''} style="${disabledStyle}">${s.size}</button>`;
+                    });
+                  }
+                  sizesInline.innerHTML = html;
+                  sizesInline.querySelectorAll('.snc-plp--size-option').forEach(btn => {
+                    btn.onclick = (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (btn.disabled || btn.dataset.available === 'false') return;
+                      if (!btn.hasAttribute('disabled')) {
+                        addToCart(btn.dataset.variantId, card, btn);
+                      }
+                    };
+                  });
+                }
+              } else {
+                sizesInline.style.maxWidth = '0';
+                sizesInline.style.padding = '0';
+                sizesInline.style.opacity = '0';
+              }
+            }
+            return false;
+          };
+        }
+      });
+    }
+
+    function attachFilterSort(section) {
+      const filterBtn = section.querySelector('.snc-plp--filter-button');
+      const sortBtn = section.querySelector('[data-sort-toggle]');
+      const sortDropdown = section.querySelector('[data-sort-dropdown]');
+      const sortOptions = section.querySelectorAll('.snc-plp--sort-option[data-sort-value]');
+
+      if (filterBtn) {
+        filterBtn.addEventListener('click', function(e) {
+          e.preventDefault();
+          toggleFilters();
+        });
+      }
+
+      let sortOpen = false;
+
+      function openSort() {
+        if (sortDropdown) {
+          sortDropdown.classList.add('is-open');
+          sortOpen = true;
+        }
+      }
+
+      function closeSort() {
+        if (sortDropdown) {
+          sortDropdown.classList.remove('is-open');
+          sortOpen = false;
+        }
+      }
+
+      function toggleSort() {
+        if (sortOpen) closeSort();
+        else {
+          closeFilters();
+          openSort();
+        }
+      }
+
+      if (sortBtn) {
+        sortBtn.addEventListener('click', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleSort();
+        });
+      }
+
+      document.addEventListener('click', function(e) {
+        if (sortOpen && sortDropdown && !sortDropdown.contains(e.target) && !sortBtn.contains(e.target)) {
+          closeSort();
+        }
+      });
+
+      if (sortOptions.length > 0) {
+        sortOptions.forEach(option => {
+          option.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const sortValue = this.getAttribute('data-sort-value');
+            
+            if (!sortValue) return;
+
+            const url = new URL(window.location.href);
+            url.searchParams.set('sort_by', sortValue);
+            
+            window.location.href = url.toString();
+          });
+        });
+      }
+      }
+
+    function syncSortLabel(section) {}
+
+    function initWishlist(section) {
+      const STORAGE_KEY = 'snc_favorites';
+      const btns = section.querySelectorAll('.snc-plp--favorite-button');
+
+      function getFavorites() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveFavorites(list) {
+        try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+      }
+
+      function updateHeaderCount(count) {
+        const wishlistLink = document.querySelector('.custom-header--wishlist');
+        if (wishlistLink) {
+        let badge = wishlistLink.querySelector('.custom-header--wishlist-count');
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'custom-header--wishlist-count';
+          wishlistLink.appendChild(badge);
+        }
+        badge.textContent = count;
+        badge.style.display = count > 0 ? 'flex' : 'none';
+        badge.classList.remove('is-bumping');
+        void badge.offsetWidth;
+        badge.classList.add('is-bumping');
+        }
+        
+        const burgerWishlistBadge = document.querySelector('.custom-header--burger-wishlist-count');
+        if (burgerWishlistBadge) {
+          burgerWishlistBadge.textContent = count;
+          burgerWishlistBadge.style.display = count > 0 ? 'flex' : 'none';
+        }
+      }
+
+      function renderState() {
+        const favs = getFavorites();
+        btns.forEach(btn => {
+          const handle = btn.dataset.favoriteHandle;
+          if (handle && favs.includes(handle)) {
+            btn.classList.add('is-active');
+          } else {
+            btn.classList.remove('is-active');
+          }
+        });
+        updateHeaderCount(favs.length);
+      }
+
+      btns.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+          e.preventDefault();
+          const handle = this.dataset.favoriteHandle;
+          if (!handle) return;
+          const favs = getFavorites();
+          const idx = favs.indexOf(handle);
+          if (idx >= 0) {
+            favs.splice(idx, 1);
+          } else {
+            favs.push(handle);
+          }
+          saveFavorites(favs);
+          renderState();
+        });
+      });
+
+      renderState();
+    }
+
+    function initLoadMore(section) {
+      const loadMoreContainer = section.querySelector('[data-infinite-scroll]');
+      if (!loadMoreContainer) return;
+
+      const loadMoreBtn = loadMoreContainer.querySelector('.snc-plp--load-more-button');
+      if (!loadMoreBtn) return;
+
+      let currentPage = parseInt(loadMoreContainer.dataset.currentPage, 10) || 1;
+      let totalPages = parseInt(loadMoreContainer.dataset.totalPages, 10) || 1;
+      let isLoading = false;
+      const productsGrid = section.querySelector('[data-products-grid]');
+      const heroGrid = section.querySelector('[data-hero-grid]');
+
+      if (!productsGrid) return;
+
+      function getLoadedProductHandles() {
+        const handles = new Set();
+        if (heroGrid) {
+          heroGrid.querySelectorAll('.snc-plp--product-card[data-product-handle]').forEach(card => {
+            handles.add(card.dataset.productHandle);
+          });
+        }
+        productsGrid.querySelectorAll('.snc-plp--product-card[data-product-handle]').forEach(card => {
+          handles.add(card.dataset.productHandle);
+        });
+        return handles;
+      }
+
+      async function loadNextPage() {
+        if (isLoading || currentPage >= totalPages) {
+          return;
+        }
+
+        isLoading = true;
+        
+        loadMoreBtn.style.display = 'none';
+        const loader = loadMoreContainer.querySelector('.snc-plp--loader');
+        if (loader) loader.style.display = 'flex';
+
+        try {
+          const nextPage = currentPage + 1;
+          const currentUrl = new URL(window.location.href);
+          currentUrl.searchParams.set('page', nextPage.toString());
+          
+          const response = await fetch(currentUrl.toString());
+          if (!response.ok) throw new Error('Error al cargar productos');
+          
+          const html = await response.text();
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(html, 'text/html');
+          
+          const nextSection = doc.querySelector('[data-section-id="{{ section.id }}"]');
+          if (!nextSection) throw new Error('No se encontró la sección');
+
+          const loadedHandles = getLoadedProductHandles();
+
+          const allGrids = nextSection.querySelectorAll('[data-products-grid], [data-hero-grid]');
+          const newCards = [];
+          
+          allGrids.forEach(grid => {
+            const cards = grid.querySelectorAll('.snc-plp--product-card[data-product-handle]');
+            cards.forEach(card => {
+              const handle = card.dataset.productHandle;
+              if (handle && !loadedHandles.has(handle)) {
+                newCards.push(card);
+                loadedHandles.add(handle);
+              }
+            });
+          });
+
+          currentPage = nextPage;
+          loadMoreContainer.dataset.currentPage = currentPage.toString();
+
+          if (newCards.length > 0) {
+            const fragment = document.createDocumentFragment();
+            newCards.forEach(card => {
+              const dataScript = card.nextElementSibling;
+
+              const clonedCard = card.cloneNode(true);
+              fragment.appendChild(clonedCard);
+
+              if (dataScript && dataScript.tagName === 'SCRIPT') {
+                  const clonedScript = dataScript.cloneNode(true);
+                  fragment.appendChild(clonedScript);
+              }
+
+              enforceVariantPriceLogic(clonedCard);
+            });
+            
+            productsGrid.appendChild(fragment);
+            
+            attachProductCardListeners(section);
+            initWishlist(section);
+          }
+
+          const nextLoadMore = nextSection.querySelector('[data-infinite-scroll]');
+          if (nextLoadMore) {
+            const newTotalPages = parseInt(nextLoadMore.dataset.totalPages, 10) || totalPages;
+            loadMoreContainer.dataset.totalPages = newTotalPages.toString();
+            totalPages = newTotalPages;
+          }
+
+        } catch (error) {
+          console.error('Error al cargar más productos:', error);
+          currentPage++;
+          loadMoreContainer.dataset.currentPage = currentPage.toString();
+        } finally {
+          isLoading = false;
+          if (loader) loader.style.display = 'none';
+          
+          if (currentPage < totalPages) {
+            loadMoreBtn.style.display = '';
+          } else {
+            loadMoreContainer.style.display = 'none';
+          }
+        }
+      }
+
+      loadMoreBtn.onclick = function(e) {
+        e.preventDefault();
+        loadNextPage();
+      };
+    }
+
+    initLoadMore(section);
+
+  });
+})();
+</script>
+
+{% schema %}
+{
+  "name": "SNC Product Listing Page",
+  "class": "section--snc-plp",
+  "settings": [
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "Colección",
+      "info": "Deja vacío para usar la colección actual"
+    },
+    {
+      "type": "image_picker",
+      "id": "promo_image",
+      "label": "Imagen Decorativa",
+      "info": "Imagen que aparecerá después de las primeras 4 tarjetas"
+    },
+    {
+      "type": "range",
+      "id": "promo_position",
+      "label": "Posición de la imagen decorativa",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "default": 5,
+      "info": "Posición después de cuántas tarjetas aparecerá la imagen (1-10)"
+    },
+    {
+      "type": "header",
+      "content": "Filtro manual de colecciones"
+    },
+    {
+      "type": "textarea",
+      "id": "collection-filter-options",
+      "label": "Colecciones disponibles",
+      "default": "ORIGEN|origen\nBEST SELLERS|best-sellers\nNEW ARRIVALS|new-arrivals\nPREMIUM MUJER|premium-mujer\nPREMIUM HOMBRE|premium-hombre\nREBAJAS|rebajas\nVEGANOS|veganos",
+      "info": "Una opción por línea con formato \"Etiqueta|handle\". Se usará solo cuando el filtro nativo de colecciones no esté disponible."
+    }
+  ],
+  "presets": [
+    {
+      "name": "SNC Product Listing Page"
+    }
+  ]
+}
+{% endschema %}

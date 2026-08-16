@@ -1,0 +1,5 @@
+{% layout none %}
+{%- assign col_list = product.collections | map: 'title' | join: '|||' -%}
+<div class="snc-wishlist-item-data" data-product-handle="{{ product.handle }}" data-product-collections="{{ col_list | escape }}">
+  {% render 'snc-plp-product-card', product: product %}
+</div>

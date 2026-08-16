@@ -1,0 +1,25 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "snc_plp": {
+      "type": "snc-plp",
+      "settings": {
+        "collection": "",
+        "promo_image": "shopify://shop_images/4_2_729a0124-1ebe-40cb-b2d9-03d7e2eb22d7.webp",
+        "promo_position": 5,
+        "collection-filter-options": "ORIGEN|origen\nBEST SELLERS|best-sellers\nNEW ARRIVALS|new-arrivals\nPREMIUM MUJER|premium-mujer\nPREMIUM HOMBRE|premium-hombre\nREBAJAS|rebajas\nVEGANOS|veganos"
+      }
+    }
+  },
+  "order": [
+    "snc_plp"
+  ]
+}

@@ -1,0 +1,353 @@
+{%- comment -%}
+  This section should be added to an "Overlay group" in the theme editor.
+  It listens for events from the main product section to stay in sync.
+{%- endcomment -%}
+
+{%- liquid
+  assign product = product
+  assign current_variant = product.selected_or_first_available_variant
+-%}
+
+{% schema %}
+{
+  "name": "SNC Sticky Add to Cart",
+  "class": "section--snc-sticky-add-to-cart",
+  "enabled_on": {
+    "templates": ["product"],
+    "groups": ["aside", "footer"]
+  },
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Esta sección se activa automáticamente cuando el botón de compra principal no está visible. Agrégala a un 'Grupo de superposición' (Overlay Group) en el editor de temas."
+    }
+  ],
+  "presets": [
+    {
+      "name": "SNC Sticky Add to Cart"
+    }
+  ]
+}
+{% endschema %}
+
+<style>
+  .snc-sticky-bar {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    width: calc(100% - 40px);
+    max-width: 1440px;
+    background: #fff;
+    padding: 0;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.15);
+    border-radius: 10px;
+    transform: translateX(-50%) translateY(150%);
+    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.4s;
+    z-index: 999;
+    visibility: hidden;
+  }
+
+  .snc-sticky-bar__wrapper {
+    width: 100%;
+    padding: 15px 20px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .snc-sticky-bar.is-visible {
+    transform: translateX(-50%) translateY(0);
+    visibility: visible;
+  }
+
+  .snc-sticky-bar__image {
+    width: 50px;
+    height: 50px;
+    border-radius: 5px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .snc-sticky-bar__info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .snc-sticky-bar__title {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0 0 2px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #2A4432;
+  }
+
+  .snc-sticky-bar__options {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0; /* No permitir que los selectores se encojan */
+  }
+
+  .snc-sticky-bar__option-select-wrapper {
+    position: relative;
+  }
+
+  .snc-sticky-bar__option-select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background-color: #f5f5f5;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    padding: 8px 25px 8px 12px;
+    font-size: 13px;
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-weight: 600;
+    color: #2A4432;
+    cursor: pointer;
+    width: 150px; /* Ancho suficiente para cada selector */
+    text-overflow: ellipsis;
+  }
+
+  .snc-sticky-bar__option-select-wrapper::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid #2A4432;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .snc-sticky-bar__details {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .snc-sticky-bar__price {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 12px;
+    margin: 0;
+    color: #666;
+  }
+
+  .snc-sticky-bar__variant {
+    font-family: var(--font-nunito, 'NunitoSans', sans-serif);
+    font-size: 12px;
+    margin: 0;
+    color: #666;
+  }
+  .snc-sticky-bar__variant:not(:empty)::before {
+    content: '|';
+    margin-right: 8px;
+    color: #ccc;
+  }
+  
+  .snc-sticky-bar__button {
+    flex-shrink: 0;
+    min-width: 200px; /* Ancho mínimo para el botón */
+    height: 58px;
+    border: none;
+    border-radius: 15px;
+    font-family: var(--font-typos, 'TyposLab', serif);
+    font-size: 14px;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #BBD4C3;
+    color: #2A4432;
+  }
+  
+  .snc-sticky-bar__button:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+
+  .snc-sticky-bar__button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+</style>
+
+{%- if product -%}
+  <div class="snc-sticky-bar" data-sticky-bar>
+    <div class="snc-sticky-bar__wrapper">
+      <img src="{{ current_variant.featured_image | default: product.featured_image | image_url: width: 100 }}" alt="{{ product.title | escape }}" class="snc-sticky-bar__image" data-sticky-image>
+      <div class="snc-sticky-bar__info">
+        <p class="snc-sticky-bar__title">{{ product.title | capitalize }}</p>
+        <div class="snc-sticky-bar__details">
+          <p class="snc-sticky-bar__price" data-sticky-price>{{ current_variant.price | money_without_trailing_zeros }}</p>
+          <p class="snc-sticky-bar__variant" data-sticky-variant>
+            {%- if current_variant.title != 'Default Title' -%}{{ current_variant.title | replace: ' / ', ' | ' }}{%- endif -%}
+          </p>
+        </div>
+      </div>
+
+      {%- if product.has_only_default_variant == false -%}
+        <div class="snc-sticky-bar__options" data-sticky-options>
+          {%- for option in product.options_with_values -%}
+            <div class="snc-sticky-bar__option-select-wrapper">
+              <select 
+                id="Sticky-Option-{{ forloop.index }}" 
+                class="snc-sticky-bar__option-select"
+                data-sticky-option-index="{{ forloop.index0 }}"
+                aria-label="{{ option.name | escape }}"
+              >
+                {%- for value in option.values -%}
+                  <option value="{{ value | escape }}" {% if option.selected_value == value %}selected="selected"{% endif %}>{{ value }}</option>
+                {%- endfor -%}
+              </select>
+            </div>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+
+      <button 
+        type="button" 
+        class="snc-sticky-bar__button" 
+        data-sticky-add-to-cart
+        data-variant-id="{{ current_variant.id }}"
+        {% unless current_variant.available %}disabled{% endunless %}
+      >
+        Agregar al carrito
+      </button>
+    </div>
+  </div>
+{%- endif -%}
+
+<script type="application/json" data-sticky-product-variants-json>
+  {{ product.variants | json }}
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const stickyBar = document.querySelector('.snc-sticky-bar[data-sticky-bar]');
+  if (!stickyBar) return;
+
+  const mainHeroButtons = document.querySelector('.pdp-hero--buttons-container');
+  const stickyAddButton = stickyBar.querySelector('[data-sticky-add-to-cart]');
+  const stickyPrice = stickyBar.querySelector('[data-sticky-price]');
+  const stickyImage = stickyBar.querySelector('[data-sticky-image]');
+  const stickyVariantEl = stickyBar.querySelector('[data-sticky-variant]');
+  const optionSelectors = stickyBar.querySelectorAll('[data-sticky-option-index]');
+  const variantsJsonEl = document.querySelector('script[data-sticky-product-variants-json]');
+  const productVariants = variantsJsonEl ? JSON.parse(variantsJsonEl.textContent) : [];
+
+  // 1. Observer to show/hide the bar
+  if (mainHeroButtons) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          stickyBar.classList.toggle('is-visible', !entry.isIntersecting);
+        });
+      },
+      {
+        root: null,
+        threshold: 0,
+        rootMargin: `-${getComputedStyle(document.documentElement).getPropertyValue('--custom-header-total-height').trim() || '102px'} 0px 0px 0px`
+      }
+    );
+    observer.observe(mainHeroButtons);
+  }
+
+  // 2. Listen for variant changes from the main product section
+  document.addEventListener('snc:variant:change', (event) => {
+    const variant = event.detail.variant;
+    if (!variant) return;
+
+    if (stickyAddButton) {
+      stickyAddButton.dataset.variantId = variant.id;
+      stickyAddButton.disabled = !variant.available;
+    }
+
+    // Update sticky bar dropdowns to match the new variant from hero
+    if (optionSelectors.length > 0) {
+      optionSelectors.forEach((select) => {
+        const optionIndex = parseInt(select.dataset.stickyOptionIndex);
+        select.value = variant.options[optionIndex];
+      });
+    }
+
+    if (stickyVariantEl) {
+      if (variant.title && variant.title !== 'Default Title') {
+        stickyVariantEl.textContent = variant.title.replace(' / ', ' | ');
+      } else {
+        stickyVariantEl.textContent = '';
+      }
+    }
+
+    if (stickyPrice) {
+      const formattedPrice = new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      }).format(variant.price / 100);
+      stickyPrice.textContent = formattedPrice;
+    }
+    
+    if (stickyImage && variant.featured_image) {
+        stickyImage.src = variant.featured_image.src.replace(/(\.[^.]*)$/, '_100x$1');
+    } else if (stickyImage && event.detail.productImage) {
+        stickyImage.src = event.detail.productImage.replace(/(\.[^.]*)$/, '_100x$1');
+    }
+  });
+
+  // Listen for changes FROM STICKY BAR dropdowns
+  if (optionSelectors.length > 0) {
+    optionSelectors.forEach(select => {
+      select.addEventListener('change', () => {
+        let selectedOptions = [];
+        optionSelectors.forEach(s => selectedOptions.push(s.value));
+        
+        const matchedVariant = productVariants.find(variant => {
+          return selectedOptions.every((opt, index) => variant.options[index] === opt);
+        });
+
+        if (matchedVariant) {
+          // Dispatch event for HERO to listen to
+          document.dispatchEvent(new CustomEvent('snc:sticky-variant:change', { 
+            detail: { variant: matchedVariant } 
+          }));
+        }
+      });
+    });
+  }
+
+  // 3. Add to cart functionality
+  if (stickyAddButton) {
+    stickyAddButton.addEventListener('click', function() {
+      const variantId = this.dataset.variantId;
+      if (!variantId || this.disabled) return;
+
+      this.disabled = true;
+      this.style.opacity = '0.5';
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/cart/add.js', true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+
+      xhr.onload = () => {
+        this.disabled = false;
+        this.style.opacity = '';
+        if (xhr.status >= 200 && xhr.status < 300) {
+          if (typeof window.updateSideCart === 'function') window.updateSideCart();
+          document.dispatchEvent(new CustomEvent('snc:show-toast', { detail: { message: 'Agregado al carrito' } }));
+          if (typeof window.openCartDrawer === 'function') window.openCartDrawer();
+        }
+      };
+
+      xhr.send(JSON.stringify({ items: [{ id: variantId, quantity: 1 }] }));
+    });
+  }
+});
+</script>

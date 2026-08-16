@@ -1,0 +1,292 @@
+{% schema %}
+{
+  "name": "SNC Feature Row",
+  "class": "section--snc-feature-row",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Contenido"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Título",
+      "default": "Título de la sección"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Párrafo",
+      "default": "<p>Descripción detallada de la sección.</p>"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Imagen principal"
+    },
+    {
+      "type": "range",
+      "id": "image_height",
+      "min": 300,
+      "max": 1000,
+      "step": 10,
+      "unit": "px",
+      "label": "Altura de la imagen",
+      "default": 500
+    },
+    {
+      "type": "range",
+      "id": "image_column_width",
+      "min": 30,
+      "max": 70,
+      "step": 1,
+      "unit": "%",
+      "label": "Ancho de columna de imagen",
+      "default": 50
+    },
+    {
+      "type": "header",
+      "content": "Configuración"
+    },
+    {
+      "type": "select",
+      "id": "image_position",
+      "label": "Posición de la imagen",
+      "options": [
+        { "value": "left", "label": "Izquierda" },
+        { "value": "right", "label": "Derecha" }
+      ],
+      "default": "right"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "icon_block",
+      "name": "Icono con texto",
+      "limit": 3,
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "icon",
+          "label": "Icono"
+        },
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Texto",
+          "default": "Beneficio"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "SNC Feature Row",
+      "blocks": [
+        { "type": "icon_block" },
+        { "type": "icon_block" },
+        { "type": "icon_block" }
+      ]
+    }
+  ]
+}
+{% endschema %}
+
+<style>
+  .snc-feature-row {
+    width: 100%;
+    padding: 60px 20px;
+    max-width: 1440px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 5;
+    background: #fff;
+  }
+
+  .snc-fr__container {
+    background: #fff;
+    border-radius: 10px;
+    padding: 83px 78px;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 60px;
+    width: 100%;
+  }
+
+  .snc-fr__container.is-reversed {
+    flex-direction: row-reverse;
+  }
+
+  .snc-fr__content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .snc-fr__title {
+    font-family: var(--font-typos, serif);
+    font-size: 40px;
+    line-height: 1.1;
+    color: #2A4432;
+    margin: 0 0 32px 0;
+  }
+
+  .snc-fr__icons {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+
+  .snc-fr__icon-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+  }
+
+  .snc-fr__icon-img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+
+  .snc-fr__icon-text {
+    font-family: var(--font-nunito, sans-serif);
+    font-size: 14px;
+    font-weight: 600;
+    color: #2A4432;
+    line-height: 1.3;
+  }
+
+  .snc-fr__divider {
+    width: 100%;
+    height: 1px;
+    background-color: #E5E5E5;
+    border: none;
+    margin: 0 0 32px 0;
+  }
+
+  .snc-fr__text {
+    font-family: var(--font-nunito, sans-serif);
+    font-size: 16px;
+    line-height: 1.6;
+    color: #333;
+  }
+  
+  .snc-fr__text p {
+    margin: 0;
+  }
+  
+  .snc-fr__text p + p {
+    margin-top: 10px;
+  }
+
+  .snc-fr__image-wrapper {
+    flex: 0 0 {{ section.settings.image_column_width }}%;
+    min-width: 0;
+  }
+
+  .snc-fr__image {
+    width: 100%;
+    height: {{ section.settings.image_height }}px;
+    display: block;
+    border-radius: 10px;
+    object-fit: cover;
+  }
+
+  @media (max-width: 990px) {
+    .snc-feature-row {
+      padding: 40px 20px;
+    }
+    .snc-fr__container {
+      flex-direction: column;
+      padding: 40px 30px;
+      gap: 40px;
+      align-items: stretch;
+    }
+    .snc-fr__container.is-reversed {
+      flex-direction: column;
+    }
+    .snc-fr__content {
+      display: contents;
+    }
+    .snc-fr__title {
+      font-size: 32px;
+      order: 1;
+      margin-bottom: 0;
+    }
+    .snc-fr__icons {
+      flex-direction: column;
+      gap: 16px;
+      order: 3;
+      margin-bottom: 0;
+    }
+    .snc-fr__divider {
+      display: none;
+    }
+    .snc-fr__text {
+      order: 4;
+    }
+    .snc-fr__image-wrapper {
+      order: 2;
+      width: 100%;
+      flex: 0 0 auto;
+    }
+    .snc-fr__image {
+      height: auto;
+    }
+  }
+</style>
+
+<div class="snc-feature-row">
+  <div class="snc-fr__container {% if section.settings.image_position == 'left' %}is-reversed{% endif %}">
+    <div class="snc-fr__content">
+      {%- if section.settings.title != blank -%}
+        <h2 class="snc-fr__title">{{ section.settings.title | escape }}</h2>
+      {%- endif -%}
+
+      {%- if section.blocks.size > 0 -%}
+        <div class="snc-fr__icons">
+          {%- for block in section.blocks -%}
+            <div class="snc-fr__icon-item" {{ block.shopify_attributes }}>
+              {%- if block.settings.icon != blank -%}
+                <img 
+                  src="{{ block.settings.icon | image_url: width: 64 }}" 
+                  alt="{{ block.settings.text | escape }}" 
+                  class="snc-fr__icon-img"
+                  loading="lazy"
+                >
+              {%- endif -%}
+              {%- if block.settings.text != blank -%}
+                <span class="snc-fr__icon-text">{{ block.settings.text | escape }}</span>
+              {%- endif -%}
+            </div>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+
+      <hr class="snc-fr__divider">
+
+      <div class="snc-fr__text">
+        {{ section.settings.text }}
+      </div>
+    </div>
+
+    <div class="snc-fr__image-wrapper">
+      {%- if section.settings.image != blank -%}
+        <img 
+          src="{{ section.settings.image | image_url: width: 800 }}" 
+          alt="{{ section.settings.image.alt | escape }}"
+          class="snc-fr__image"
+          loading="lazy"
+        >
+      {%- else -%}
+        {{ 'image' | placeholder_svg_tag: 'snc-fr__image' }}
+      {%- endif -%}
+    </div>
+  </div>
+</div>

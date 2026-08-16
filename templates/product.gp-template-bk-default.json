@@ -1,0 +1,379 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "snc_pdp_hero_4Wb38D": {
+      "type": "snc-pdp-hero",
+      "blocks": {
+        "revie_reviews_por_whatsapp_app_block_dgDDeW": {
+          "type": "shopify://apps/revie-reviews-por-whatsapp/blocks/app-block/32a49769-cfbe-4f29-8b19-1ae20fdb2abe",
+          "settings": {
+            "star_color": "#ceb334",
+            "text_color": "#434d2e",
+            "star_text_2": "reseñas",
+            "size": 20,
+            "showcero": "2",
+            "format": "1",
+            "utm": "2"
+          }
+        }
+      },
+      "block_order": [
+        "revie_reviews_por_whatsapp_app_block_dgDDeW"
+      ],
+      "name": "SNC PDP Hero",
+      "settings": {
+        "collection_bestseller": "best-sellers",
+        "collection_sale": "rebajas",
+        "collection_new": "new-arrivals",
+        "tag_limited": "Edición Limitada",
+        "tag_preorder": "pre-order",
+        "delivery-days-min": 3,
+        "delivery-days-max": 6,
+        "delivery-country": "México",
+        "shipping-returns-content": "<h3>ENVÍOS</h3><p>Envío gratis a toda la República Mexicana en compras mayores a $2,000 MXN.<br/></p><p><em>Aplican restricciones según cobertura y zona geográfica.</em></p><p><strong>Envíos internacionales</strong></p><p>Los aranceles e impuestos de importación no están incluidos en el precio final y deberán ser cubiertos por el cliente al momento de la entrega.<br/>Te recomendamos revisar las regulaciones aduaneras de tu país antes de realizar tu compra.</p><p>Consulta nuestra política completa de envíos y entregas <a href=\"https://kwaramx.com/policies/refund-policy\" title=\"https://kwaramx.com/policies/refund-policy\">[aquí]</a>.</p><h3>DEVOLUCIONES</h3><p>Tienes hasta 30 días naturales desde la fecha de entrega para solicitar una devolución.</p><p>Solo aceptamos devoluciones de productos nuevos, sin uso, con sus etiquetas originales y sin daños visibles.</p><p>Si realizaste tu compra a través de un distribuidor autorizado o tienda externa, deberás gestionar la devolución directamente con ese punto de venta.</p><p>Para más información sobre cambios y devoluciones, consulta nuestra política <a href=\"https://kwaramx.com/policies/refund-policy\" title=\"https://kwaramx.com/policies/refund-policy\">[aquí]</a> o contáctanos directamente.</p><h3>¿Cuánto tardan en entregar?</h3><p></p><p><br/></p><p>Nuestros tiempos de entrega promedio son de 3 a 6 días hábiles en México y de 7 a 12 días hábiles a Estados Unidos. Si tu pedido está en promoción o en temporada alta, puede tardar un poco más, pero siempre te mantendremos informado.</p>",
+        "size-guide-content": "",
+        "complementary_title": "Completa el look",
+        "complementary_limit": 4,
+        "complementary_products": [
+          "cartera-de-piel-genuina-con-cierre-clutch-artesanal-mexicana-kwara",
+          "kwara-coyote",
+          "cuervo",
+          "bolso-ferrea",
+          "bolso-xochitl"
+        ]
+      }
+    },
+    "snc_feature_row_LjrmYj": {
+      "type": "snc-feature-row",
+      "blocks": {
+        "icon_block_j7mw86": {
+          "type": "icon_block",
+          "settings": {
+            "icon": "shopify://shop_images/Frame_752.png",
+            "text": "Tejido a Mano"
+          }
+        },
+        "icon_block_LyWUPB": {
+          "type": "icon_block",
+          "settings": {
+            "icon": "shopify://shop_images/Frame_752.png",
+            "text": "Libres de Plomo"
+          }
+        },
+        "icon_block_W7mxjB": {
+          "type": "icon_block",
+          "settings": {
+            "icon": "shopify://shop_images/Frame_752.png",
+            "text": "Hecho en Michoacan"
+          }
+        }
+      },
+      "block_order": [
+        "icon_block_j7mw86",
+        "icon_block_LyWUPB",
+        "icon_block_W7mxjB"
+      ],
+      "name": "SNC Feature Row",
+      "settings": {
+        "title": "Reconocido como Pieza Original por la Secretaría de Cultura de México",
+        "text": "<p>Sí, realizamos envíos a todo México y también a Estados Unidos, Canadá y al resto del mundo.. Los tiempos de entrega varían según el destino y el tipo de envío seleccionado. Puedes cotizar el costo en el checkout antes de finalizar tu compra.</p>",
+        "image": "shopify://shop_images/Diseno_sin_titulo_2.webp",
+        "image_height": 500,
+        "image_column_width": 50,
+        "image_position": "right"
+      }
+    },
+    "snc_reviews_HPrMTN": {
+      "type": "snc-reviews",
+      "blocks": {
+        "review_WwXf3j": {
+          "type": "review",
+          "settings": {
+            "image": "shopify://shop_images/juli_figueroa_0f953a29-3e53-4761-a7de-79a3f5edf733.webp",
+            "title": "@JULI_FIGUEROA",
+            "text": "Amando Kwara <3",
+            "rating": 5
+          }
+        },
+        "review_LPTdKc": {
+          "type": "review",
+          "settings": {
+            "image": "shopify://shop_images/coral_b40b48ab-2a48-4566-9286-ef45b097193e.webp",
+            "title": "@CORAL_DIAZ_15",
+            "text": "Mis zapatos son de kwara y son hechos aquí en Mexico, estan bien bonitos",
+            "rating": 5
+          }
+        },
+        "review_KHFmjD": {
+          "type": "review",
+          "settings": {
+            "image": "shopify://shop_images/anuar_2a0aaf4a-74b5-4640-afa2-afbb7e916c42.webp",
+            "title": "@ANUARLAYON",
+            "text": "Super mis Kwara",
+            "rating": 5
+          }
+        },
+        "review_jCyDCW": {
+          "type": "review",
+          "settings": {
+            "image": "shopify://shop_images/MEd76203258426a600f1aefd027bf3c229.webp",
+            "title": "Alfredo",
+            "text": "Que excelente producto",
+            "rating": 5
+          }
+        },
+        "review_cY4Yrt": {
+          "type": "review",
+          "settings": {
+            "image": "shopify://shop_images/ricardo_ache_3d07af0b-b31d-4fcd-9396-d264b4926b22.webp",
+            "title": "@Ricardoache",
+            "text": "Huarachitos veloces",
+            "rating": 5
+          }
+        },
+        "review_CjLJWF": {
+          "type": "review",
+          "settings": {
+            "image": "shopify://shop_images/MEc0d81e0f2d1068d5a689bbb8adcb0f5f.webp",
+            "title": "Carolina",
+            "text": "Me encantaron, son perfectos",
+            "rating": 5
+          }
+        }
+      },
+      "block_order": [
+        "review_WwXf3j",
+        "review_LPTdKc",
+        "review_KHFmjD",
+        "review_jCyDCW",
+        "review_cY4Yrt",
+        "review_CjLJWF"
+      ],
+      "name": "SNC Reviews",
+      "settings": {
+        "subtitle": "Voces que caminan con nosotros",
+        "title": "Nuestros Pasos, Sus Palabras",
+        "card_height": 640,
+        "horizontal_gap": 20,
+        "vertical_gap": 20,
+        "speed": 40,
+        "pause_on_hover": true,
+        "show_fade": false
+      }
+    },
+    "snc_images_grid_K9NCWY": {
+      "type": "snc-images-grid",
+      "blocks": {
+        "image_bGVGrR": {
+          "type": "image",
+          "settings": {
+            "image": "shopify://shop_images/kareni-mujer-no-son-brks-2983062.webp",
+            "alt": "Imagen de reseña"
+          }
+        },
+        "image_N6dXCn": {
+          "type": "image",
+          "settings": {
+            "image": "shopify://shop_images/IMG_3071.jpg",
+            "alt": "Imagen de reseña"
+          }
+        },
+        "image_rVmeLA": {
+          "type": "image",
+          "settings": {
+            "image": "shopify://shop_images/DSC4962.jpg",
+            "alt": "Imagen de reseña"
+          }
+        },
+        "image_FyhbrE": {
+          "type": "image",
+          "settings": {
+            "image": "shopify://shop_images/Metana_Tu_historia_12_1.webp",
+            "alt": "Imagen de reseña"
+          }
+        }
+      },
+      "block_order": [
+        "image_bGVGrR",
+        "image_N6dXCn",
+        "image_rVmeLA",
+        "image_FyhbrE"
+      ],
+      "name": "SNC Image Grid",
+      "settings": {
+        "large_height": 520,
+        "gap": 20,
+        "gap_mobile": 16
+      }
+    },
+    "snc_horizontal_list_MCF9En": {
+      "type": "snc-horizontal-list",
+      "blocks": {
+        "item_8Wm3Mb": {
+          "type": "item",
+          "settings": {
+            "title": "De michoacan para el mundo",
+            "image": "shopify://shop_images/10_9be727b6-2263-4016-9d05-3c5e7d4f73f2.jpg",
+            "text": "<p>Hechos en México por manos artesanas mexicanas, nuestros productos son la viva muestra de que lo hecho con corazón se hace bien.</p>"
+          }
+        },
+        "item_Qz9xGa": {
+          "type": "item",
+          "settings": {
+            "title": "Innovación y diseño",
+            "image": "shopify://shop_images/DSC5054.jpg",
+            "text": "<p>Nuestra mezcla de tradición y modernidad, hacen de nuestro calzado un tributo perfecto al huarache tradicional.</p>"
+          }
+        },
+        "item_JFjc4Q": {
+          "type": "item",
+          "settings": {
+            "title": "Herencia cultural",
+            "image": "shopify://shop_images/IMG_0093.jpg",
+            "text": "<p>Más de 50 años de tradición familiar nos hacen entender el arte de hacer huaraches.</p>"
+          }
+        },
+        "item_ygpiTU": {
+          "type": "item",
+          "settings": {
+            "title": "Comodidad",
+            "image": "shopify://shop_images/DSC4910_de_tamano_mediano.png",
+            "text": "<p>Planta con Memory Foam de 4mm, piel de la más alta calidad, y suelas ergonómicas.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "item_8Wm3Mb",
+        "item_Qz9xGa",
+        "item_JFjc4Q",
+        "item_ygpiTU"
+      ],
+      "name": "SNC Horizontal List",
+      "settings": {
+        "subtitle": "Detalles",
+        "title": "Información Importante"
+      }
+    },
+    "snc_faq_4ATa8n": {
+      "type": "snc-faq",
+      "blocks": {
+        "faq_item_ETWz9Q": {
+          "type": "faq_item",
+          "settings": {
+            "question": "¿Hacen envíos a Estados Unidos y otras regiones?",
+            "answer": "<p>Sí, realizamos envíos a todo México y también a Estados Unidos, Canadá y al resto del mundo.. Los tiempos de entrega varían según el destino y el tipo de envío seleccionado. Puedes cotizar el costo en el checkout antes de finalizar tu compra.</p>"
+          }
+        },
+        "faq_item_UWUKEg": {
+          "type": "faq_item",
+          "settings": {
+            "question": "¿Qué materiales usan y que tan resistentes son?",
+            "answer": "<p>Usamos pieles de alta calidad: vacuno, porcino y gamuza libre de plomo. Como nylon y algodón. Las suelas son de poliuretano o crepé según el modelo, resistentes y antideslizantes. Algunos modelos son resistentes al agua, ideales para uso diario.</p>"
+          }
+        },
+        "faq_item_pRccXy": {
+          "type": "faq_item",
+          "settings": {
+            "question": "¿Las tallas vienen exactas o reducidas?",
+            "answer": "<p>Nuestros huaraches vienen en tallas estándar mexicanas. Si tienes pie ancho o alto empeine, te recomendamos una talla arriba. También puedes revisar nuestra guía completa de tallas o escribirnos por WhatsApp para ayuda personalizada.</p>"
+          }
+        },
+        "faq_item_g9d3Nb": {
+          "type": "faq_item",
+          "settings": {
+            "question": "¿Qué formas de pago aceptan?",
+            "answer": "<p>Puedes pagar con tarjeta de crédito o débito (Visa, Mastercard y más), transferencia bancaria, PayPal y pagos en efectivo a través de Conekta, que te permite pagar en tiendas participantes como 7-Eleven, Farmacias y otros establecimientos autorizados.<br/>También aceptamos pagos en dólares y compras desde el extranjero mediante PayPal.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "faq_item_ETWz9Q",
+        "faq_item_UWUKEg",
+        "faq_item_pRccXy",
+        "faq_item_g9d3Nb"
+      ],
+      "name": "SNC FAQ",
+      "settings": {
+        "margin_top": 60,
+        "title": "Preguntas Frecuentes",
+        "text": ""
+      }
+    },
+    "snc_related_carousel_7t9Xnw": {
+      "type": "snc-related-carousel",
+      "name": "SNC Related Carousel",
+      "settings": {
+        "subtitle": "Completa el look",
+        "title": "Productos Relacionados",
+        "product_list": [],
+        "fallback_collection": "best-sellers",
+        "limit": 12,
+        "visible_desktop": 3,
+        "visible_mobile": "1",
+        "card_height": 420
+      }
+    },
+    "1751486157ea4b892d": {
+      "type": "apps",
+      "blocks": {
+        "revie_reviews_por_whatsapp_app_block_2_mpq3W4": {
+          "type": "shopify://apps/revie-reviews-por-whatsapp/blocks/app-block-2/32a49769-cfbe-4f29-8b19-1ae20fdb2abe",
+          "settings": {
+            "title": "RESEÑAS",
+            "format": "1",
+            "max_width": 1380,
+            "content_padding": 20,
+            "star_color": "#2a4432",
+            "show_comment": "yes",
+            "max_count": 16,
+            "star_text": "Estrellas",
+            "subtitle": "OPINIONES",
+            "buyer": "Comprador verificado",
+            "based": "Basado en",
+            "opinions": "opiniones",
+            "no_reviews": "SIN OPINIONES",
+            "show_summary": "yes"
+          }
+        }
+      },
+      "block_order": [
+        "revie_reviews_por_whatsapp_app_block_2_mpq3W4"
+      ],
+      "custom_css": [
+        ".review-revie {display: none !important;}",
+        ".detail-star label {text-align: left;}",
+        ".commentRevie {text-align: left;}"
+      ],
+      "settings": {
+        "border": "top",
+        "spacing-above": "full",
+        "spacing-below": "full",
+        "background-color": "none",
+        "white-text": false,
+        "text-alignment": "center",
+        "container-width": "6",
+        "mobile-full-width": false,
+        "mobile-spacing-above": "half",
+        "mobile-spacing-below": "half"
+      }
+    }
+  },
+  "order": [
+    "snc_pdp_hero_4Wb38D",
+    "snc_feature_row_LjrmYj",
+    "snc_reviews_HPrMTN",
+    "snc_images_grid_K9NCWY",
+    "snc_horizontal_list_MCF9En",
+    "snc_faq_4ATa8n",
+    "snc_related_carousel_7t9Xnw",
+    "1751486157ea4b892d"
+  ]
+}
